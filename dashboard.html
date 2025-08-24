@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Düğmeci Makina - Yönetim Paneli</title>
+    <link rel="icon" type="image/png" href="/static/favicon.png">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <style>
+        /* Projenin CSS kodları burada olabilir */
+        body { font-family: sans-serif; margin: 0; }
+        .top-nav { display: flex; justify-content: space-between; align-items: center; background: #f8f9fa; padding: 1rem; }
+        .nav-right { display: flex; align-items: center; gap: 1rem; }
+        .main-container { display: flex; }
+        .side-nav { width: 200px; background: #343a40; color: white; min-height: calc(100vh - 60px); }
+        .side-nav a { display: block; color: white; padding: 1rem; text-decoration: none; }
+        .side-nav a:hover { background: #495057; }
+        #ana-icerik { flex-grow: 1; padding: 1rem; }
+    </style>
+</head>
+<body>
+    <nav class="top-nav">
+        <div class="nav-left">
+            <a href="/dashboard" class="logo">Düğmeci Makina</a>
+        </div>
+        <div class="nav-right">
+            <div id="currencyRates"></div>
+            <div id="currentDateTime"></div>
+            </div>
+    </nav>
+    <div class="main-container">
+        <aside class="side-nav">
+            <a href="#" data-sayfa="anasayfa">Ana Sayfa</a>
+            <a href="#" data-sayfa="stok">Stok Yönetimi</a>
+            <a href="#" data-sayfa="uretim">Üretim Yönetimi</a>
+            </aside>
+        <main id="ana-icerik">
+            </main>
+    </div>
+
+    <script src="/app.js"></script>
+</body>
+</html>
