@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Müşteri Yönetimi</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root { --nav-bg: #ffffff; --main-bg: #f1f5f9; --text-dark: #0f172a; --text-light: #64748b; --primary-color: #3b82f6; --border-color: #e2e8f0; --red-color: #ef4444; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background-color: var(--main-bg); margin: 0; padding-top: 70px; }
+        .top-nav { background-color: var(--nav-bg); padding: 0 2rem; height: 70px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); display: flex; align-items: center; position: fixed; top: 0; left: 0; width: 100%; box-sizing: border-box; }
+        .logo { font-size: 1.4rem; font-weight: 600; color: var(--text-dark); text-decoration: none; }
+        .container { max-width: 1400px; margin: 1.5rem auto; padding: 0 2rem; }
+        .content-grid { display: grid; grid-template-columns: 380px 1fr; gap: 2rem; }
+        .form-section, .table-section { background-color: #fff; padding: 1.5rem; border-radius: 8px; border: 1px solid var(--border-color); }
+        h1, h2 { color: var(--text-dark); margin-top: 0; }
+        h1 { margin-bottom: 2rem; }
+        h2 { font-size: 1.25rem; font-weight: 600; margin-bottom: 1.5rem; }
+        table { width: 100%; border-collapse: collapse; }
+        td, th { text-align: left; padding: 0.8rem 1rem; border-bottom: 1px solid var(--border-color); font-size: 0.9rem; vertical-align: middle; }
+        th { background-color: #f8fafc; font-weight: 600; }
+        .form-group { margin-bottom: 1rem; }
+        .form-group label { display: block; font-size: 0.85rem; font-weight: 500; margin-bottom: 0.5rem; }
+        .form-group input, .form-group select { width: 100%; padding: 0.6rem; border: 1px solid var(--border-color); border-radius: 6px; box-sizing: border-box; }
+        .btn-primary { background-color: var(--primary-color); color: #fff; border: none; padding: 0.7rem 1.5rem; border-radius: 6px; font-size: 0.9rem; font-weight: 500; cursor: pointer; margin-top: 1rem; }
+        .action-buttons button { background: none; border: none; font-size: 1rem; cursor: pointer; color: var(--red-color); }
+    </style>
+</head>
+<body>
+    <nav class="top-nav">
+        <a href="/" class="logo">Düğmeci Makina Yönetim Sistemi</a>
+        <a href="/" class="btn-primary" style="text-decoration: none; background-color: var(--primary-color); color: white; padding: 0.7rem 1.5rem; border-radius: 6px;">Ana Sayfaya Dön</a>
+    </nav>
+    <div class="container">
+        <h1>Müşteri Yönetimi</h1>
+        <div class="content-grid">
+            <div class="form-section">
+                <h2 id="formBaslik">Yeni Müşteri Ekle</h2>
+                <form id="musteriForm">
+                    <input type="hidden" id="musteriId">
+                    <div class="form-group"><label for="ad">Müşteri Adı (*)</label><input type="text" id="ad" required></div>
+                    <div class="form-group"><label for="sorumlu_kisi">Sorumlu Kişi</label><input type="text" id="sorumlu_kisi"></div>
+                    <div class="form-group"><label for="telefon">Telefon</label><input type="text" id="telefon"></div>
+                    <div class="form-group"><label for="email">E-posta</label><input type="email" id="email"></div>
+                    <div class="form-group"><label for="adres">Adres</label><input type="text" id="adres"></div>
+                    <div class="form-group"><label for="vergi_no">Vergi No</label><input type="text" id="vergi_no"></div>
+                    <button type="submit" class="btn-primary">Kaydet</button>
+                    <button type="button" class="btn-primary" onclick="resetForm()">Yeni Kayıt</button>
+                </form>
+            </div>
+            <div class="table-section">
+                <h2>Mevcut Müşteriler</h2>
+                <table id="musteriTablosu">
+                    <thead>
+                        <tr>
+                            <th>MÜŞTERİ ADI</th>
+                            <th>SORUMLU KİŞİ</th>
+                            <th>TELEFON</th>
+                            <th>İŞLEMLER</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <script>
+        const API_PREFIX = '/api';
+        const form = document.getElementById('musteriForm');
+
+        async function loadMusteriler() {
+            try {
+                const response = await fetch(`${API_PREFIX}/musteriler`);
+                if (!response.ok) throw new Error("Müşteriler yüklenirken bir hata oluştu.");
+                const musteriler = await response.json();
+                renderMusteriler(musteriler);
+            } catch (error) {
+                console.error("Müşteri verileri yüklenirken hata:", error);
+                alert("Müşteriler yüklenemedi. Lütfen terminali kontrol edin.");
+            }
+        }
+        
+        function renderMusteriler(musteriler) {
+            const tbody = document.getElementById('musteriTablosu').querySelector('tbody');
+            tbody.innerHTML = '';
+            if (musteriler.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align: center;">Henüz bir müşteri bulunmamaktadır.</td></tr>';
+                return;
+            }
+            musteriler.forEach(musteri => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${musteri.ad}</td>
+                    <td>${musteri.sorumlu_kisi || '-'}</td>
+                    <td>${musteri.telefon || '-'}</td>
+                    <td class="action-buttons">
+                        <button onclick='editMusteri(${JSON.stringify(musteri)})'><i class="fas fa-edit"></i></button>
+                        <button onclick="deleteMusteri(${musteri.id})"><i class="fas fa-trash-can"></i></button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+        
+        async function createOrUpdateMusteri(event) {
+            event.preventDefault();
+            const id = document.getElementById('musteriId').value;
+            const data = {
+                ad: document.getElementById('ad').value,
+                sorumlu_kisi: document.getElementById('sorumlu_kisi').value || null,
+                telefon: document.getElementById('telefon').value || null,
+                email: document.getElementById('email').value || null,
+                adres: document.getElementById('adres').value || null,
+                vergi_no: document.getElementById('vergi_no').value || null
+            };
+            const method = id ? 'PUT' : 'POST';
+            const url = id ? `${API_PREFIX}/musteriler/${id}` : `${API_PREFIX}/musteriler`;
+            
+            try {
+                const response = await fetch(url, {
+                    method: method,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.detail);
+                alert(result.message);
+                resetForm();
+                await loadMusteriler();
+            } catch (error) {
+                alert(`Hata: ${error.message}`);
+            }
+        }
+        
+        async function deleteMusteri(musteriId) {
+            if (!confirm("Bu müşteriyi silmek istediğinizden emin misiniz?")) return;
+            try {
+                const response = await fetch(`${API_PREFIX}/musteriler/${musteriId}`, { method: 'DELETE' });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.detail);
+                alert(result.message);
+                await loadMusteriler();
+            } catch (error) {
+                alert(`Hata: ${error.message}`);
+            }
+        }
+        
+        function editMusteri(musteri) {
+            document.getElementById('formBaslik').innerText = 'Müşteri Bilgilerini Düzenle';
+            document.getElementById('musteriId').value = musteri.id;
+            document.getElementById('ad').value = musteri.ad;
+            document.getElementById('sorumlu_kisi').value = musteri.sorumlu_kisi || '';
+            document.getElementById('telefon').value = musteri.telefon || '';
+            document.getElementById('email').value = musteri.email || '';
+            document.getElementById('adres').value = musteri.adres || '';
+            document.getElementById('vergi_no').value = musteri.vergi_no || '';
+        }
+
+        function resetForm() {
+            document.getElementById('formBaslik').innerText = 'Yeni Müşteri Ekle';
+            form.reset();
+            document.getElementById('musteriId').value = '';
+        }
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            loadMusteriler();
+            form.addEventListener('submit', createOrUpdateMusteri);
+            
+            // Fonksiyonları global scope'a taşıma
+            window.deleteMusteri = deleteMusteri;
+            window.editMusteri = editMusteri;
+            window.resetForm = resetForm;
+        });
+    </script>
+</body>
+</html>

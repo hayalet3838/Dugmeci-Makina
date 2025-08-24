@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Personel Devam Kontrol Sistemi (PDKS)</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root { --nav-bg: #ffffff; --main-bg: #f1f5f9; --text-dark: #0f172a; --text-light: #64748b; --primary-color: #3b82f6; --border-color: #e2e8f0; --red-color: #ef4444; --green-color: #22c55e;}
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background-color: var(--main-bg); margin: 0; padding-top: 70px; }
+        .top-nav { background-color: var(--nav-bg); padding: 0 2rem; height: 70px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); display: flex; align-items: center; justify-content: space-between; position: fixed; top: 0; left: 0; width: 100%; box-sizing: border-box; }
+        .logo { font-size: 1.4rem; font-weight: 600; color: var(--text-dark); text-decoration: none; }
+        .container { max-width: 1400px; margin: 1.5rem auto; padding: 0 2rem; }
+        .content-grid { display: grid; grid-template-columns: 400px 1fr; gap: 2rem; }
+        .card { background-color: #fff; padding: 2rem; border-radius: 8px; border: 1px solid var(--border-color); }
+        h1, h2 { color: var(--text-dark); margin-top: 0; }
+        h1 { margin-bottom: 2rem; }
+        h2 { font-size: 1.5rem; font-weight: 600; margin-bottom: 1.5rem; }
+        .form-grup { margin-bottom: 1.5rem; }
+        .form-grup label { display: block; font-size: 0.9rem; font-weight: 500; margin-bottom: 0.5rem; }
+        .form-grup select { width: 100%; padding: 0.8rem; border: 1px solid var(--border-color); border-radius: 6px; box-sizing: border-box; font-size: 1rem; }
+        .button-grup { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+        .btn { border: none; padding: 0.8rem 1.5rem; border-radius: 6px; font-size: 1rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 0.5rem; }
+        .btn-success { background-color: var(--green-color); color: white; }
+        .btn-danger { background-color: var(--red-color); color: white; }
+        .personel-listesi { list-style: none; padding: 0; margin: 0; max-height: 500px; overflow-y: auto; }
+        .personel-listesi li { display: flex; justify-content: space-between; align-items: center; padding: 1rem; border-bottom: 1px solid var(--border-color); }
+        .personel-listesi li:last-child { border-bottom: none; }
+        .personel-listesi .isim { font-weight: 600; }
+        .personel-listesi .zaman { color: var(--text-light); font-size: 0.9rem; }
+        .kimse-yok { text-align: center; padding: 2rem; color: var(--text-light); }
+    </style>
+</head>
+<body>
+    <nav class="top-nav">
+        <a href="/" class="logo">Düğmeci Makina Yönetim Sistemi</a>
+        <a href="/" class="btn" style="background-color: var(--primary-color); color:white; text-decoration: none;">Ana Sayfaya Dön</a>
+    </nav>
+    <div class="container">
+        <h1>Personel Devam Kontrol Sistemi (PDKS)</h1>
+        <div class="content-grid">
+            <div class="card">
+                <h2>Giriş / Çıkış İşlemi</h2>
+                <div class="form-grup">
+                    <label for="personelSec">İşlem Yapılacak Personel</label>
+                    <select id="personelSec"></select>
+                </div>
+                <div class="button-grup">
+                    <button id="girisBtn" class="btn btn-success"><i class="fas fa-sign-in-alt"></i> Giriş Yap</button>
+                    <button id="cikisBtn" class="btn btn-danger"><i class="fas fa-sign-out-alt"></i> Çıkış Yap</button>
+                </div>
+            </div>
+            <div class="card">
+                <h2>İçeride Olan Personel Listesi</h2>
+                <ul id="iceridekilerListesi" class="personel-listesi"></ul>
+            </div>
+        </div>
+    </div>
+    <script>
+        const API_PREFIX = '/api';
+
+        async function loadPersonelListesi() {
+            try {
+                const response = await fetch(`${API_PREFIX}/personel`);
+                const personeller = await response.json();
+                const select = document.getElementById('personelSec');
+                select.innerHTML = '<option value="">Personel Seçiniz...</option>';
+                personeller.forEach(p => {
+                    select.innerHTML += `<option value="${p.id}">${p.ad_soyad}</option>`;
+                });
+            } catch (error) {
+                console.error('Personel listesi yüklenirken hata:', error);
+                alert('Personel listesi yüklenemedi.');
+            }
+        }
+
+        async function loadIceridekiler() {
+            try {
+                const response = await fetch(`${API_PREFIX}/pdks/iceridekiler`);
+                const iceridekiler = await response.json();
+                const ul = document.getElementById('iceridekilerListesi');
+                ul.innerHTML = '';
+                if (iceridekiler.length === 0) {
+                    ul.innerHTML = '<li class="kimse-yok">İçeride kimse bulunmuyor.</li>';
+                    return;
+                }
+                iceridekiler.forEach(p => {
+                    const girisZamani = new Date(p.giris_zamani).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+                    ul.innerHTML += `
+                        <li>
+                            <span class="isim">${p.ad_soyad}</span>
+                            <span class="zaman">Giriş: ${girisZamani}</span>
+                        </li>
+                    `;
+                });
+            } catch (error) {
+                console.error('İçerideki personel listesi yüklenirken hata:', error);
+                alert('İçerideki personel listesi yüklenemedi.');
+            }
+        }
+
+        async function girisYap() {
+            const personel_id = document.getElementById('personelSec').value;
+            if (!personel_id) {
+                alert('Lütfen bir personel seçin.');
+                return;
+            }
+            try {
+                const response = await fetch(`${API_PREFIX}/pdks/giris`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ personel_id: parseInt(personel_id) })
+                });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.detail);
+                alert(result.message);
+                await loadIceridekiler(); // Listeyi anında güncelle
+            } catch (error) {
+                alert(`Hata: ${error.message}`);
+            }
+        }
+
+        async function cikisYap() {
+            const personel_id = document.getElementById('personelSec').value;
+            if (!personel_id) {
+                alert('Lütfen bir personel seçin.');
+                return;
+            }
+            try {
+                const response = await fetch(`${API_PREFIX}/pdks/cikis`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ personel_id: parseInt(personel_id) })
+                });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.detail);
+                alert(result.message);
+                await loadIceridekiler(); // Listeyi anında güncelle
+            } catch (error) {
+                alert(`Hata: ${error.message}`);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadPersonelListesi();
+            loadIceridekiler();
+            // Listeyi 30 saniyede bir otomatik yenilemek için
+            setInterval(loadIceridekiler, 30000); 
+
+            document.getElementById('girisBtn').addEventListener('click', girisYap);
+            document.getElementById('cikisBtn').addEventListener('click', cikisYap);
+        });
+    </script>
+</body>
+</html>

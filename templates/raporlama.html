@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Raporlama</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root { --nav-bg: #ffffff; --main-bg: #f1f5f9; --text-dark: #0f172a; --text-light: #64748b; --primary-color: #3b82f6; --border-color: #e2e8f0; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background-color: var(--main-bg); margin: 0; padding-top: 70px; }
+        .top-nav { background-color: var(--nav-bg); padding: 0 2rem; height: 70px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); display: flex; align-items: center; justify-content: space-between; position: fixed; top: 0; left: 0; width: 100%; box-sizing: border-box; }
+        .logo { font-size: 1.4rem; font-weight: 600; color: var(--text-dark); text-decoration: none; }
+        .container { max-width: 1400px; margin: 1.5rem auto; padding: 0 2rem; }
+        .table-section { background-color: #fff; padding: 1.5rem; border-radius: 8px; border: 1px solid var(--border-color); }
+        h1, h2 { color: var(--text-dark); margin-top: 0; }
+        h1 { margin-bottom: 2rem; }
+        h2 { font-size: 1.25rem; font-weight: 600; margin-bottom: 1.5rem; }
+        table { width: 100%; border-collapse: collapse; }
+        td, th { text-align: left; padding: 0.8rem 1rem; border-bottom: 1px solid var(--border-color); font-size: 0.9rem; vertical-align: middle; }
+        th { background-color: #f8fafc; font-weight: 600; }
+    </style>
+</head>
+<body>
+    <nav class="top-nav">
+        <a href="/" class="logo">Düğmeci Makina Yönetim Sistemi</a>
+        <a href="/" class="btn-primary" style="text-decoration: none; background-color: var(--primary-color); color: white; padding: 0.7rem 1.5rem; border-radius: 6px;">Ana Sayfaya Dön</a>
+    </nav>
+    <div class="container">
+        <h1>Raporlama</h1>
+        <div class="table-section">
+            <h2>Üretim Emirleri Raporu</h2>
+            <table id="uretimRaporuTablosu">
+                <thead>
+                    <tr>
+                        <th>İŞ EMRİ KODU</th>
+                        <th>ÜRÜN ADI</th>
+                        <th>HEDEF MİKTAR</th>
+                        <th>ÜRETİLEN</th>
+                        <th>DURUM</th>
+                        <th>BAŞLAMA TARİHİ</th>
+                        <th>BİTİŞ TARİHİ</th>
+                    </tr>
+                </thead>
+                <tbody>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <script>
+        const API_PREFIX = '/api';
+
+        async function loadUretimRaporu() {
+            try {
+                const response = await fetch(`${API_PREFIX}/raporlar/uretim-ozeti`);
+                if (!response.ok) {
+                    throw new Error('Rapor verisi yüklenemedi.');
+                }
+                const raporData = await response.json();
+                renderRapor(raporData);
+            } catch (error) {
+                console.error('Rapor yüklenirken hata:', error);
+                alert('Üretim raporu yüklenirken bir sorun oluştu.');
+            }
+        }
+
+        function renderRapor(data) {
+            const tbody = document.getElementById('uretimRaporuTablosu').querySelector('tbody');
+            tbody.innerHTML = '';
+
+            if (data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" style="text-align: center;">Raporlanacak üretim emri bulunmamaktadır.</td></tr>';
+                return;
+            }
+
+            data.forEach(emir => {
+                const row = `
+                    <tr>
+                        <td>${emir.is_emri_kodu}</td>
+                        <td>${emir.urun_adi || 'Bilinmiyor'}</td>
+                        <td>${emir.hedef_miktar}</td>
+                        <td>${emir.uretilen_miktar || 0}</td>
+                        <td>${emir.durum}</td>
+                        <td>${emir.baslama_tarihi || '-'}</td>
+                        <td>${emir.bitis_tarihi || '-'}</td>
+                    </tr>
+                `;
+                tbody.innerHTML += row;
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', loadUretimRaporu);
+    </script>
+</body>
+</html>

@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Ürün Reçeteleri</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root { --nav-bg: #ffffff; --main-bg: #f1f5f9; --text-dark: #0f172a; --text-light: #64748b; --primary-color: #3b82f6; --border-color: #e2e8f0; --red-color: #ef4444;}
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background-color: var(--main-bg); margin: 0; padding-top: 70px; }
+        .top-nav { background-color: var(--nav-bg); padding: 0 2rem; height: 70px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); display: flex; align-items: center; justify-content: space-between; position: fixed; top: 0; left: 0; width: 100%; box-sizing: border-box; }
+        .logo { font-size: 1.4rem; font-weight: 600; color: var(--text-dark); text-decoration: none; }
+        .container { max-width: 1400px; margin: 1.5rem auto; padding: 0 2rem; }
+        .content-grid { display: grid; grid-template-columns: 380px 1fr; gap: 2rem; }
+        .form-section, .table-section { background-color: #fff; padding: 1.5rem; border-radius: 8px; border: 1px solid var(--border-color); }
+        h1, h2 { color: var(--text-dark); margin-top: 0; }
+        h1 { margin-bottom: 2rem; }
+        h2 { font-size: 1.25rem; font-weight: 600; margin-bottom: 1.5rem; }
+        table { width: 100%; border-collapse: collapse; }
+        td, th { text-align: left; padding: 0.8rem 1rem; border-bottom: 1px solid var(--border-color); font-size: 0.9rem; vertical-align: middle; }
+        th { background-color: #f8fafc; font-weight: 600; }
+        .form-group { margin-bottom: 1rem; }
+        .form-group label { display: block; font-size: 0.85rem; font-weight: 500; margin-bottom: 0.5rem; }
+        .form-group input, .form-group select { width: 100%; padding: 0.6rem; border: 1px solid var(--border-color); border-radius: 6px; box-sizing: border-box; }
+        .btn-primary { background-color: var(--primary-color); color: #fff; border: none; padding: 0.7rem 1.5rem; border-radius: 6px; font-size: 0.9rem; font-weight: 500; cursor: pointer; margin-top: 1rem; }
+        .action-buttons button { background: none; border: none; font-size: 1rem; cursor: pointer; color: var(--red-color); }
+    </style>
+</head>
+<body>
+    <nav class="top-nav">
+        <a href="/" class="logo">Düğmeci Makina Yönetim Sistemi</a>
+        <a href="/" class="btn-primary" style="text-decoration: none; background-color: var(--primary-color); color: white; padding: 0.7rem 1.5rem; border-radius: 6px;">Ana Sayfaya Dön</a>
+    </nav>
+    <div class="container">
+        <h1>Ürün Reçeteleri</h1>
+        <div class="content-grid">
+            <div class="form-section">
+                <h2>Yeni Reçete Tanımla</h2>
+                <form id="receteForm">
+                    <div class="form-group"><label for="urunSecim">Ürün</label><select id="urunSecim" required></select></div>
+                    <div class="form-group"><label for="hammaddeSecim">Hammadde</label><select id="hammaddeSecim" required></select></div>
+                    <div class="form-group"><label for="miktar">Gereken Miktar</label><input type="number" id="miktar" required step="0.01"></div>
+                    <button type="submit" id="kaydetBtn" class="btn-primary">Reçete Ekle</button>
+                </form>
+            </div>
+            <div class="table-section">
+                <h2 id="receteTabloBaslik">Tüm Reçeteler</h2>
+                <table id="receteTablosu">
+                    <thead><tr><th>ÜRÜN</th><th>HAMMADDE</th><th>MİKTAR</th><th>BİRİM</th><th>İŞLEMLER</th></tr></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <script>
+        const API_PREFIX = '/api';
+
+        async function loadPageData() {
+            try {
+                const [urunResponse, hammaddeResponse] = await Promise.all([
+                    fetch(`${API_PREFIX}/urunler`),
+                    fetch(`${API_PREFIX}/hammaddeler`)
+                ]);
+                if (!urunResponse.ok || !hammaddeResponse.ok) {
+                    throw new Error("Veri yüklenirken bir hata oluştu.");
+                }
+                const urunler = await urunResponse.json();
+                const hammaddeler = await hammaddeResponse.json();
+
+                populateDropdowns(urunler, hammaddeler);
+                await loadReceteler();
+            } catch (error) {
+                console.error("Veri yüklenirken hata:", error);
+                alert("Veriler yüklenemedi. Lütfen terminali kontrol edin.");
+            }
+        }
+        
+        async function loadReceteler(urunId = null) {
+            let url = `${API_PREFIX}/receteler`;
+            const tabloBaslik = document.getElementById('receteTabloBaslik');
+            if (urunId) {
+                url = `${API_PREFIX}/receteler/${urunId}`;
+                const urunAdi = document.getElementById('urunSecim').options[document.getElementById('urunSecim').selectedIndex].text;
+                tabloBaslik.textContent = `${urunAdi} Reçetesi`;
+            } else {
+                tabloBaslik.textContent = `Tüm Reçeteler`;
+            }
+            
+            try {
+                const response = await fetch(url);
+                if (!response.ok) {
+                    throw new Error("Reçeteler yüklenirken bir hata oluştu.");
+                }
+                const receteler = await response.json();
+                renderTable(receteler);
+            } catch (error) {
+                console.error("Reçeteler yüklenirken hata:", error);
+                alert("Reçeteler yüklenemedi.");
+            }
+        }
+
+        function populateDropdowns(urunler, hammaddeler) {
+            const urunSecim = document.getElementById('urunSecim');
+            const hammaddeSecim = document.getElementById('hammaddeSecim');
+
+            urunSecim.innerHTML = '<option value="">Ürün Seç</option>';
+            urunler.forEach(urun => {
+                urunSecim.innerHTML += `<option value="${urun.id}">${urun.urun_adi}</option>`;
+            });
+
+            hammaddeSecim.innerHTML = '<option value="">Hammadde Seç</option>';
+            hammaddeler.forEach(hammadde => {
+                hammaddeSecim.innerHTML += `<option value="${hammadde.id}">${hammadde.hammadde_adi}</option>`;
+            });
+            
+            urunSecim.addEventListener('change', (e) => {
+                const urunId = e.target.value;
+                loadReceteler(urunId || null);
+            });
+        }
+
+        function renderTable(receteler) {
+            const tbody = document.getElementById('receteTablosu').querySelector('tbody');
+            tbody.innerHTML = '';
+            if (receteler.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align: center;">Bu ürün için reçete bulunamadı.</td></tr>';
+                return;
+            }
+            receteler.forEach(recete => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${recete.urun_adi}</td>
+                    <td>${recete.hammadde_adi}</td>
+                    <td>${recete.miktar}</td>
+                    <td>${recete.birim || '-'}</td>
+                    <td class="action-buttons"><button onclick="deleteRecete(${recete.id})"><i class="fas fa-trash-can"></i></button></td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        async function createRecete(event) {
+            event.preventDefault();
+            const form = event.target;
+            const urunId = form.urunSecim.value;
+            const hammaddeId = form.hammaddeSecim.value;
+            const miktar = form.miktar.value;
+
+            if (!urunId || !hammaddeId || !miktar) {
+                alert("Lütfen tüm alanları doldurun.");
+                return;
+            }
+
+            const receteData = {
+                urun_id: parseInt(urunId),
+                hammadde_id: parseInt(hammaddeId),
+                miktar: parseFloat(miktar)
+            };
+
+            try {
+                const response = await fetch(`${API_PREFIX}/receteler`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(receteData)
+                });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.detail);
+                alert(result.message);
+                form.reset();
+                await loadPageData(); // Tabloyu yenile
+            } catch (error) {
+                alert(`İşlem başarısız: ${error.message}`);
+            }
+        }
+        
+        async function deleteRecete(receteId) {
+            if (!confirm("Bu reçeteyi silmek istediğinizden emin misiniz?")) return;
+            try {
+                const response = await fetch(`${API_PREFIX}/receteler/${receteId}`, { method: 'DELETE' });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.detail);
+                alert(result.message);
+                await loadPageData();
+            } catch (error) {
+                alert(`Hata: ${error.message}`);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadPageData();
+            document.getElementById('receteForm').addEventListener('submit', createRecete);
+            window.deleteRecete = deleteRecete; // Silme fonksiyonunu global scope'a taşıma
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Enerji Yönetimi</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root { --nav-bg: #ffffff; --main-bg: #f1f5f9; --text-dark: #0f172a; --text-light: #64748b; --primary-color: #3b82f6; --border-color: #e2e8f0; --red-color: #ef4444; --green-color: #22c55e; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background-color: var(--main-bg); margin: 0; padding-top: 70px; }
+        .top-nav { background-color: var(--nav-bg); padding: 0 2rem; height: 70px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); display: flex; align-items: center; justify-content: space-between; position: fixed; top: 0; left: 0; width: 100%; box-sizing: border-box; }
+        .logo { font-size: 1.4rem; font-weight: 600; color: var(--text-dark); text-decoration: none; }
+        .container { max-width: 1400px; margin: 1.5rem auto; padding: 0 2rem; }
+        .content-grid { display: grid; grid-template-columns: 380px 1fr; gap: 2rem; }
+        .form-section, .table-section { background-color: #fff; padding: 1.5rem; border-radius: 8px; border: 1px solid var(--border-color); }
+        h1, h2 { color: var(--text-dark); margin-top: 0; }
+        h1 { margin-bottom: 2rem; }
+        h2 { font-size: 1.25rem; font-weight: 600; margin-bottom: 1.5rem; }
+        table { width: 100%; border-collapse: collapse; }
+        td, th { text-align: left; padding: 0.8rem 1rem; border-bottom: 1px solid var(--border-color); font-size: 0.9rem; vertical-align: middle; }
+        th { background-color: #f8fafc; font-weight: 600; }
+        .form-group { margin-bottom: 1rem; }
+        .form-group label { display: block; font-size: 0.85rem; font-weight: 500; margin-bottom: 0.5rem; }
+        .form-group input, .form-group select { width: 100%; padding: 0.6rem; border: 1px solid var(--border-color); border-radius: 6px; box-sizing: border-box; }
+        .btn-primary { background-color: var(--primary-color); color: #fff; border: none; padding: 0.7rem 1.5rem; border-radius: 6px; font-size: 0.9rem; font-weight: 500; cursor: pointer; margin-top: 1rem; }
+        .action-buttons button { background: none; border: none; font-size: 1rem; cursor: pointer; color: var(--red-color); }
+        .report-section { background-color: #fff; padding: 1.5rem; border-radius: 8px; border: 1px solid var(--border-color); margin-top: 1.5rem; }
+        .chart-container { position: relative; height: 350px; }
+    </style>
+</head>
+<body>
+    <nav class="top-nav">
+        <a href="/" class="logo">Düğmeci Makina Yönetim Sistemi</a>
+        <a href="/" class="btn-primary" style="text-decoration: none;">Ana Sayfaya Dön</a>
+    </nav>
+    <div class="container">
+        <h1>Enerji Yönetimi</h1>
+        <div class="content-grid">
+            <div class="form-section">
+                <h2>Yeni Tüketim Kaydı Ekle</h2>
+                <form id="enerjiForm">
+                    <div class="form-group">
+                        <label for="donemSec">Dönem</label>
+                        <input type="month" id="donemSec" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="enerjiTipi">Enerji Tipi</label>
+                        <select id="enerjiTipi" required>
+                            <option value="elektrik">Elektrik</option>
+                            <option value="dogalgaz">Doğalgaz</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="tuketimMiktari">Tüketim Miktarı</label>
+                        <input type="number" id="tuketimMiktari" required step="0.01">
+                    </div>
+                    <div class="form-group">
+                        <label for="birimSec">Birim</label>
+                        <select id="birimSec" required>
+                            <option value="kWh">kWh</option>
+                            <option value="m3">m³</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn-primary">Kaydı Ekle</button>
+                </form>
+            </div>
+            <div class="table-section">
+                <h2>Geçmiş Tüketim Kayıtları</h2>
+                <table id="enerjiTablosu">
+                    <thead>
+                        <tr>
+                            <th>DÖNEM</th>
+                            <th>TİP</th>
+                            <th>MİKTAR</th>
+                            <th>İŞLEMLER</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="report-section">
+            <h2>Enerji Tüketim Raporu</h2>
+            <div class="chart-container">
+                <canvas id="enerjiChart"></canvas>
+            </div>
+        </div>
+    </div>
+    <script>
+        const API_PREFIX = '/api';
+        let myChart = null; // Grafik nesnesini global tanımla
+
+        // Veri yükleme ve tabloyu doldurma
+        async function loadEnerjiTuketimi() {
+            try {
+                const response = await fetch(`${API_PREFIX}/enerji-tuketimi`);
+                const kayitlar = await response.json();
+                const tbody = document.getElementById('enerjiTablosu').querySelector('tbody');
+                tbody.innerHTML = '';
+                if (kayitlar.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="4" style="text-align: center;">Kayıtlı enerji tüketim bilgisi bulunmamaktadır.</td></tr>';
+                    return;
+                }
+                kayitlar.forEach(k => {
+                    const row = `
+                        <tr>
+                            <td>${k.donem_str}</td>
+                            <td>${k.enerji_tipi}</td>
+                            <td>${k.tuketim_miktari.toLocaleString('tr-TR')} ${k.birim}</td>
+                            <td class="action-buttons">
+                                <button onclick="deleteEnerjiTuketimi(${k.id})"><i class="fas fa-trash-can"></i></button>
+                            </td>
+                        </tr>
+                    `;
+                    tbody.innerHTML += row;
+                });
+            } catch (error) {
+                console.error('Enerji tüketim kayıtları yüklenirken hata:', error);
+                alert("Enerji tüketim kayıtları yüklenemedi.");
+            }
+        }
+
+        // Formdan veri gönderme
+        async function createEnerjiTuketimi(event) {
+            event.preventDefault();
+            const form = event.target;
+            const donemValue = form.donemSec.value;
+            if (!donemValue) {
+                alert("Lütfen bir dönem seçin.");
+                return;
+            }
+            const data = {
+                donem: `${donemValue}-01`,
+                enerji_tipi: form.enerjiTipi.value,
+                tuketim_miktari: parseFloat(form.tuketimMiktari.value),
+                birim: form.birimSec.value
+            };
+
+            try {
+                const response = await fetch(`${API_PREFIX}/enerji-tuketimi`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                const result = await response.json();
+                if (!response.ok) {
+                    throw new Error(result.detail || 'Kayıt eklenirken bir hata oluştu.');
+                }
+                alert(result.message);
+                form.reset();
+                await loadAllData();
+            } catch (error) {
+                alert(`İşlem başarısız: ${error.message}`);
+            }
+        }
+
+        // Kayıt silme
+        async function deleteEnerjiTuketimi(id) {
+            if (!confirm("Bu enerji tüketim kaydını silmek istediğinizden emin misiniz?")) {
+                return;
+            }
+            try {
+                const response = await fetch(`${API_PREFIX}/enerji-tuketimi/${id}`, {
+                    method: 'DELETE'
+                });
+                const result = await response.json();
+                if (!response.ok) {
+                    throw new Error(result.detail || 'Silme işlemi başarısız.');
+                }
+                alert(result.message);
+                await loadAllData();
+            } catch (error) {
+                alert(`Silme işlemi başarısız: ${error.message}`);
+            }
+        }
+
+        // Grafik çizimi
+        async function renderChart() {
+            try {
+                const response = await fetch(`${API_PREFIX}/enerji-raporu`);
+                const data = await response.json();
+                
+                const labels = data.map(item => item.donem);
+                const elektrikTuketimleri = data.filter(item => item.enerji_tipi === 'elektrik').map(item => item.toplam_tuketim);
+                const dogalgazTuketimleri = data.filter(item => item.enerji_tipi === 'dogalgaz').map(item => item.toplam_tuketim);
+
+                if (myChart) {
+                    myChart.destroy();
+                }
+
+                const ctx = document.getElementById('enerjiChart').getContext('2d');
+                myChart = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: `Elektrik Tüketimi (kWh)`,
+                            data: elektrikTuketimleri,
+                            backgroundColor: 'rgba(59, 130, 246, 0.5)',
+                            borderColor: 'rgba(59, 130, 246, 1)',
+                            borderWidth: 1
+                        },
+                        {
+                            label: `Doğalgaz Tüketimi (m³)`,
+                            data: dogalgazTuketimleri,
+                            backgroundColor: 'rgba(255, 153, 0, 0.5)',
+                            borderColor: 'rgba(255, 153, 0, 1)',
+                            borderWidth: 1,
+                            yAxisID: 'dogalgaz-y-ekseni'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: {
+                                type: 'linear',
+                                display: true,
+                                position: 'left',
+                                beginAtZero: true,
+                                title: { display: true, text: 'Tüketim (kWh)' }
+                            },
+                            'dogalgaz-y-ekseni': {
+                                type: 'linear',
+                                display: true,
+                                position: 'right',
+                                beginAtZero: true,
+                                title: { display: true, text: 'Tüketim (m³)' },
+                                grid: { drawOnChartArea: false }
+                            }
+                        }
+                    }
+                });
+            } catch (error) {
+                console.error('Enerji raporu verileri alınırken hata oluştu:', error);
+            }
+        }
+
+        async function loadAllData() {
+            await Promise.all([
+                loadEnerjiTuketimi(),
+                renderChart()
+            ]);
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadAllData();
+            document.getElementById('enerjiForm').addEventListener('submit', createEnerjiTuketimi);
+            const today = new Date();
+            document.getElementById('donemSec').value = `${today.getFullYear()}-${(today.getMonth() + 1).toString().padStart(2, '0')}`;
+        });
+
+        // HTML'de onclick ile çağırabilmek için fonksiyonları global scope'a taşıyın.
+        window.deleteEnerjiTuketimi = deleteEnerjiTuketimi;
+    </script>
+</body>
+</html>

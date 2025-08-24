@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Gelir Gider Yönetimi</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root { --nav-bg: #ffffff; --main-bg: #f1f5f9; --text-dark: #0f172a; --text-light: #64748b; --primary-color: #3b82f6; --border-color: #e2e8f0; --red-color: #ef4444; --green-color: #22c55e; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background-color: var(--main-bg); margin: 0; padding-top: 70px; }
+        .top-nav { background-color: var(--nav-bg); padding: 0 2rem; height: 70px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); display: flex; align-items: center; justify-content: space-between; position: fixed; top: 0; left: 0; width: 100%; box-sizing: border-box; }
+        .logo { font-size: 1.4rem; font-weight: 600; color: var(--text-dark); text-decoration: none; }
+        .container { max-width: 1400px; margin: 1.5rem auto; padding: 0 2rem; }
+        .content-grid { display: grid; grid-template-columns: 380px 1fr; gap: 2rem; }
+        .form-section, .table-section { background-color: #fff; padding: 1.5rem; border-radius: 8px; border: 1px solid var(--border-color); }
+        h1, h2 { color: var(--text-dark); margin-top: 0; }
+        h1 { margin-bottom: 2rem; }
+        h2 { font-size: 1.25rem; font-weight: 600; margin-bottom: 1.5rem; }
+        table { width: 100%; border-collapse: collapse; }
+        td, th { text-align: left; padding: 0.8rem 1rem; border-bottom: 1px solid var(--border-color); font-size: 0.9rem; vertical-align: middle; }
+        th { background-color: #f8fafc; font-weight: 600; }
+        .form-group { margin-bottom: 1rem; }
+        .form-group label { display: block; font-size: 0.85rem; font-weight: 500; margin-bottom: 0.5rem; }
+        .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 0.6rem; border: 1px solid var(--border-color); border-radius: 6px; box-sizing: border-box; }
+        .btn-primary { background-color: var(--primary-color); color: #fff; border: none; padding: 0.7rem 1.5rem; border-radius: 6px; font-size: 0.9rem; font-weight: 500; cursor: pointer; margin-top: 1rem; }
+        .action-buttons button { background: none; border: none; font-size: 1rem; cursor: pointer; }
+        .gelir { color: var(--green-color); font-weight: 600; }
+        .gider { color: var(--red-color); font-weight: 600; }
+    </style>
+</head>
+<body>
+    <nav class="top-nav">
+        <a href="/" class="logo">Düğmeci Makina Yönetim Sistemi</a>
+        <a href="/" class="btn-primary" style="text-decoration: none;">Ana Sayfaya Dön</a>
+    </nav>
+    <div class="container">
+        <h1>Gelir Gider Yönetimi</h1>
+        <div class="content-grid">
+            <div class="form-section">
+                <h2>Yeni Kayıt Ekle</h2>
+                <form id="finansForm">
+                    <div class="form-group">
+                        <label for="islemTarihi">Tarih</label>
+                        <input type="date" id="islemTarihi" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="islemTipi">İşlem Tipi</label>
+                        <select id="islemTipi" required>
+                            <option value="gelir">Gelir</option>
+                            <option value="gider">Gider</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="miktar">Miktar (TL)</label>
+                        <input type="number" id="miktar" required step="0.01">
+                    </div>
+                    <div class="form-group">
+                        <label for="aciklama">Açıklama</label>
+                        <textarea id="aciklama" rows="3"></textarea>
+                    </div>
+                    <button type="submit" class="btn-primary">Kaydı Ekle</button>
+                </form>
+            </div>
+            <div class="table-section">
+                <h2>Geçmiş Kayıtlar</h2>
+                <table id="finansTablosu">
+                    <thead>
+                        <tr>
+                            <th>TARİH</th>
+                            <th>TİP</th>
+                            <th>AÇIKLAMA</th>
+                            <th>MİKTAR</th>
+                            <th>İŞLEMLER</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <script>
+        const API_PREFIX = '/api';
+
+        // Finansal kayıtları API'den çekip tabloya yazdıran fonksiyon
+        async function loadFinansalIslemler() {
+            try {
+                const response = await fetch(`${API_PREFIX}/finansal-islemler`);
+                const islemler = await response.json();
+                const tbody = document.getElementById('finansTablosu').querySelector('tbody');
+                tbody.innerHTML = '';
+                if (islemler.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5" style="text-align: center;">Kayıtlı finansal işlem bulunmamaktadır.</td></tr>';
+                    return;
+                }
+                islemler.forEach(i => {
+                    // Sadece cari ID'si olmayan (genel) işlemleri gösteriyoruz.
+                    // Bu sayfa sadece genel gelir-gider takibi için tasarlandı.
+                    if (!i.ilgili_cari_id) {
+                        const tipClass = i.islem_tipi === 'gelir' ? 'gelir' : 'gider';
+                        const miktarFormatted = parseFloat(i.miktar).toLocaleString('tr-TR', { style: 'currency', currency: 'TRY' });
+                        const row = `
+                            <tr>
+                                <td>${i.islem_tarihi}</td>
+                                <td><span class="${tipClass}">${i.islem_tipi.toUpperCase()}</span></td>
+                                <td>${i.aciklama || '-'}</td>
+                                <td>${miktarFormatted}</td>
+                                <td class="action-buttons">
+                                    <button onclick="deleteFinansalIslem(${i.id})"><i class="fas fa-trash-can"></i></button>
+                                </td>
+                            </tr>
+                        `;
+                        tbody.innerHTML += row;
+                    }
+                });
+            } catch (error) {
+                console.error('Finansal işlemler yüklenirken hata:', error);
+                alert("Finansal işlemler yüklenemedi.");
+            }
+        }
+
+        // Formdan yeni bir finansal işlem kaydı oluşturan fonksiyon
+        async function createFinansalIslem(event) {
+            event.preventDefault();
+            const form = event.target;
+            const data = {
+                islem_tarihi: form.islemTarihi.value,
+                islem_tipi: form.islemTipi.value,
+                miktar: parseFloat(form.miktar.value),
+                aciklama: form.aciklama.value || null,
+                ilgili_cari_id: null // Bu sayfa genel kayıtlar için olduğundan boş bırakıyoruz.
+            };
+            try {
+                const response = await fetch(`${API_PREFIX}/finansal-islemler`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.detail || 'Kayıt eklenirken bir hata oluştu.');
+                alert(result.message);
+                form.reset();
+                await loadFinansalIslemler();
+            } catch (error) {
+                alert(`İşlem başarısız: ${error.message}`);
+            }
+        }
+
+        // Finansal kaydı silen fonksiyon
+        async function deleteFinansalIslem(id) {
+            if (!confirm("Bu finansal kaydı silmek istediğinizden emin misiniz?")) {
+                return;
+            }
+            try {
+                const response = await fetch(`${API_PREFIX}/finansal-islemler/${id}`, {
+                    method: 'DELETE'
+                });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.detail || 'Silme işlemi başarısız.');
+                alert(result.message);
+                await loadFinansalIslemler();
+            } catch (error) {
+                alert(`Silme işlemi başarısız: ${error.message}`);
+            }
+        }
+
+        // Sayfa yüklendiğinde olayları dinleyicilere ata
+        document.addEventListener('DOMContentLoaded', () => {
+            loadFinansalIslemler();
+            document.getElementById('finansForm').addEventListener('submit', createFinansalIslem);
+            const today = new Date();
+            document.getElementById('islemTarihi').value = today.toISOString().split('T')[0];
+
+            // HTML'de onclick ile çağırabilmek için fonksiyonları global scope'a taşıyın.
+            window.deleteFinansalIslem = deleteFinansalIslem;
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>İzlenebilirlik Yönetimi</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #0284c7; --background-color: #f8fafc; --card-background: #ffffff;
+            --text-primary: #1e293b; --text-secondary: #64748b; --border-color: #e2e8f0;
+            --danger-color: #dc2626; --warning-color: #f59e0b; --success-color: #16a34a;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--background-color); margin: 0; padding: 2rem; color: var(--text-primary);
+        }
+        .container { width: 100%; max-width: 1600px; margin: 0 auto; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; }
+        .header h1 { color: var(--text-primary); margin: 0; font-size: 2.25rem; font-weight: 700; }
+        .header a { text-decoration: none; color: var(--primary-color); padding: 0.75rem 1.5rem; border-radius: 8px; background-color: var(--card-background); border: 1px solid var(--border-color); font-weight: 600; transition: all 0.2s ease-in-out; }
+        .header a:hover { background-color: var(--primary-color); color: white; box-shadow: 0 4px 12px rgba(2, 132, 199, 0.2); transform: translateY(-2px); }
+        .main-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
+        .full-width-card { grid-column: 1 / -1; }
+        .content-card { background-color: var(--card-background); padding: 2rem; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.05); border: 1px solid var(--border-color); }
+        .content-card h2 { font-size: 1.75rem; font-weight: 600; color: var(--text-primary); margin: 0 0 1.5rem 0; padding-bottom: 1rem; border-bottom: 1px solid var(--border-color); }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 0.75rem 1rem; text-align: left; border-bottom: 1px solid var(--border-color); }
+        th { font-size: 0.8rem; color: var(--text-secondary); text-transform: uppercase; font-weight: 600; }
+        td { font-weight: 500; }
+        .actions button { background: none; border: none; cursor: pointer; padding: 5px; font-size: 1rem; color: var(--text-secondary); transition: color 0.2s; }
+        .actions .edit-btn:hover { color: var(--warning-color); }
+        .actions .delete-btn:hover { color: var(--danger-color); }
+        .form-grup { margin-bottom: 1rem; }
+        .form-grup label { display: block; margin-bottom: 0.5rem; font-weight: 500; }
+        .form-grup input, .form-grup select { width: 100%; padding: 0.75rem; border: 1px solid var(--border-color); border-radius: 8px; box-sizing: border-box; }
+        .submit-btn { width: 100%; padding: 0.8rem; border: none; border-radius: 8px; background-color: var(--primary-color); color: white; cursor: pointer; font-size: 1rem; font-weight: 600; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>İzlenebilirlik (Parti/Lot) Yönetimi</h1>
+            <a href="/"><i class="fas fa-arrow-left"></i> Ana Sayfaya Dön</a>
+        </div>
+        <div class="main-grid">
+            <div class="content-card">
+                <h2>Yeni Hammadde Lot Girişi</h2>
+                <form id="lotGirisFormu">
+                    <div class="form-grup"><label for="hammaddeSec">Hammadde</label><select id="hammaddeSec" required></select></div>
+                    <div class="form-grup"><label for="lotNumarasi">Lot Numarası</label><input type="text" id="lotNumarasi" placeholder="Örn: HM-202508-001" required></div>
+                    <div class="form-grup"><label for="girisMiktari">Giriş Miktarı</label><input type="number" step="0.01" id="girisMiktari" required></div>
+                    <div class="form-grup"><label for="tedarikci">Tedarikçi (Opsiyonel)</label><input type="text" id="tedarikci"></div>
+                    <button type="submit" class="submit-btn">Lot Girişini Kaydet</button>
+                </form>
+            </div>
+
+            <div class="content-card">
+                <h2>İzlenebilirlik Raporu</h2>
+                <div class="form-grup"><label for="uretimEmriSec">Tamamlanmış Üretim Emrini Seç</label><select id="uretimEmriSec"></select></div>
+                <button id="raporGosterBtn" class="submit-btn">Kullanılan Lotları Göster</button>
+                <hr style="margin: 1.5rem 0;">
+                <h3 id="raporBaslik" style="font-size: 1.25rem; border: none; margin-bottom: 1rem;"></h3>
+                <div id="raporSonucAlani"><p>Raporu görmek için bir üretim emri seçin.</p></div>
+            </div>
+
+            <div class="content-card full-width-card">
+                <h2>Son Eklenen Hammadde Lotları</h2>
+                <div style="overflow-x: auto;">
+                    <table>
+                        <thead><tr><th>Lot No</th><th>Hammadde</th><th>Giriş Miktarı</th><th>Kalan Miktar</th><th>Tarih</th><th>Tedarikçi</th><th>İşlemler</th></tr></thead>
+                        <tbody id="lotListesiAlani"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const API_PREFIX = '/api';
+
+        async function loadData() {
+            try {
+                await Promise.all([
+                    loadHammaddeler(),
+                    loadSonLotlar(),
+                    loadUretimEmirleri()
+                ]);
+            } catch (error) {
+                alert("Sayfa verileri yüklenirken bir hata oluştu.");
+                console.error(error);
+            }
+        }
+        
+        async function loadHammaddeler() {
+            const response = await fetch(`${API_PREFIX}/hammaddeler`);
+            const hammaddeler = await response.json();
+            const hammaddeSelect = document.getElementById('hammaddeSec');
+            hammaddeSelect.innerHTML = '<option value="">Seçiniz...</option>';
+            hammaddeler.forEach(h => {
+                hammaddeSelect.innerHTML += `<option value="${h.id}">${h.hammadde_adi}</option>`;
+            });
+        }
+
+        async function loadSonLotlar() {
+            const [lotlarRes, hammaddelerRes] = await Promise.all([
+                fetch(`${API_PREFIX}/hammadde-girisleri`),
+                fetch(`${API_PREFIX}/hammaddeler`)
+            ]);
+            const lotlar = await lotlarRes.json();
+            const hammaddeMap = new Map((await hammaddelerRes.json()).map(h => [h.id, h.hammadde_adi]));
+            const tbody = document.getElementById('lotListesiAlani');
+            tbody.innerHTML = '';
+
+            lotlar.forEach(lot => {
+                const tarih = new Date(lot.giris_tarihi).toLocaleDateString('tr-TR');
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${lot.lot_numarasi}</td>
+                        <td>${hammaddeMap.get(lot.hammadde_id) || '?'}</td>
+                        <td>${lot.giris_miktari}</td>
+                        <td>${lot.kalan_miktar}</td>
+                        <td>${tarih}</td>
+                        <td>${lot.tedarikci || '-'}</td>
+                        <td class="actions">
+                            <button class="delete-btn" onclick="deleteLot(${lot.id})"><i class="fas fa-trash"></i></button>
+                        </td>
+                    </tr>`;
+            });
+        }
+
+        async function loadUretimEmirleri() {
+            const response = await fetch(`${API_PREFIX}/uretim-emirleri`);
+            const emirler = await response.json();
+            const uretimEmriSelect = document.getElementById('uretimEmriSec');
+            uretimEmriSelect.innerHTML = '<option value="">Seçiniz...</option>';
+            emirler.filter(e => e.durum === 'Tamamlandı').forEach(emir => {
+                uretimEmriSelect.innerHTML += `<option value="${emir.id}">${emir.is_emri_kodu} - ${emir.urun_adi}</option>`;
+            });
+        }
+
+        async function createLotGirisi(event) {
+            event.preventDefault();
+            const form = document.getElementById('lotGirisFormu');
+            const data = {
+                hammadde_id: parseInt(form.hammaddeSec.value),
+                lot_numarasi: form.lotNumarasi.value,
+                giris_miktari: parseFloat(form.girisMiktari.value),
+                tedarikci: form.tedarikci.value || null
+            };
+            
+            try {
+                const response = await fetch(`${API_PREFIX}/hammadde-girisleri`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.detail);
+                alert(result.message);
+                form.reset();
+                await loadSonLotlar();
+            } catch (error) {
+                alert(`Hata: ${error.message}`);
+            }
+        }
+        
+        async function deleteLot(id) {
+            if (!confirm('Bu lot kaydını silmek istediğinizden emin misiniz?')) return;
+            try {
+                const response = await fetch(`${API_PREFIX}/hammadde-girisleri/${id}`, { method: 'DELETE' });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.detail);
+                alert(result.message);
+                await loadSonLotlar();
+            } catch (error) {
+                alert(`Hata: ${error.message}`);
+            }
+        }
+
+        async function getRapor() {
+            const uretimEmriId = document.getElementById('uretimEmriSec').value;
+            if (!uretimEmriId) {
+                alert("Lütfen bir üretim emri seçin.");
+                return;
+            }
+
+            document.getElementById('raporSonucAlani').innerHTML = '<p>Yükleniyor...</p>';
+            const secilenEmirText = document.getElementById('uretimEmriSec').options[document.getElementById('uretimEmriSec').selectedIndex].text;
+            document.getElementById('raporBaslik').textContent = `${secilenEmirText} için Kullanılan Lotlar`;
+            
+            try {
+                const response = await fetch(`${API_PREFIX}/izlenebilirlik/uretim/${uretimEmriId}`);
+                const kullanilanLotlar = await response.json();
+                
+                let raporHTML = '<table style="width:100%"><thead><tr><th>Hammadde</th><th>Lot Numarası</th><th>Kullanılan Miktar</th></tr></thead><tbody>';
+                if (kullanilanLotlar.length === 0) {
+                    raporHTML = '<p>Bu üretim emrinde kullanılan lot kaydı bulunamadı.</p>';
+                } else {
+                    kullanilanLotlar.forEach(lot => {
+                        raporHTML += `
+                            <tr>
+                                <td>${lot.hammadde_adi}</td>
+                                <td>${lot.lot_numarasi}</td>
+                                <td>${lot.kullanilan_miktar} ${lot.birim}</td>
+                            </tr>
+                        `;
+                    });
+                    raporHTML += '</tbody></table>';
+                }
+                document.getElementById('raporSonucAlani').innerHTML = raporHTML;
+
+            } catch (error) {
+                console.error('İzlenebilirlik raporu alınırken hata:', error);
+                document.getElementById('raporSonucAlani').innerHTML = '<p style="color:red;">Rapor yüklenirken bir hata oluştu.</p>';
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadData();
+            document.getElementById('lotGirisFormu').addEventListener('submit', createLotGirisi);
+            document.getElementById('raporGosterBtn').addEventListener('click', getRapor);
+        });
+
+        // HTML'de onclick ile çağırabilmek için fonksiyonları global scope'a taşıyın.
+        window.deleteLot = deleteLot;
+    </script>
+</body>
+</html>

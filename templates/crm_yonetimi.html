@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>CRM ve Tedarikçi Yönetimi</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root { --main-bg: #f1f5f9; --text-dark: #0f172a; --primary-color: #3b82f6; --border-color: #e2e8f0; --red-color: #ef4444; --yellow-color: #f59e0b; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background-color: var(--main-bg); margin: 0; padding: 2rem; }
+        .container { max-width: 1600px; margin: 0 auto; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; }
+        .header h1 { color: var(--text-dark); margin: 0; }
+        .btn { border: none; padding: 0.7rem 1.5rem; border-radius: 6px; font-weight: 500; cursor: pointer; text-decoration: none; }
+        .btn-primary { background-color: var(--primary-color); color: #fff; }
+        .main-card { background-color: #fff; border-radius: 8px; border: 1px solid var(--border-color); }
+        .tabs { display: flex; border-bottom: 1px solid var(--border-color); }
+        .tab-button { background: none; border: none; padding: 1rem 1.5rem; cursor: pointer; font-size: 1rem; font-weight: 500; color: var(--text-light); border-bottom: 3px solid transparent; }
+        .tab-button.active { color: var(--primary-color); border-bottom-color: var(--primary-color); }
+        .tab-content { display: none; padding: 2rem; }
+        .tab-content.active { display: block; }
+        .content-grid { display: grid; grid-template-columns: 420px 1fr; gap: 2rem; }
+        .form-section h2, .table-section h2 { margin-top: 0; }
+        .form-group { margin-bottom: 1rem; }
+        label { display: block; font-size: 0.85rem; font-weight: 500; margin-bottom: 0.5rem; }
+        input, textarea { width: 100%; padding: 0.6rem; border: 1px solid var(--border-color); border-radius: 6px; box-sizing: border-box; }
+        table { width: 100%; border-collapse: collapse; }
+        td, th { text-align: left; padding: 0.8rem 1rem; border-bottom: 1px solid var(--border-color); }
+        .action-buttons button { background: none; border: none; font-size: 1rem; cursor: pointer; }
+        .edit-btn { color: var(--yellow-color); }
+        .delete-btn { color: var(--red-color); }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>CRM ve Tedarikçi Yönetimi</h1>
+            <a href="/" class="btn btn-primary">Ana Sayfaya Dön</a>
+        </div>
+        <div class="main-card">
+            <div class="tabs">
+                <button class="tab-button active" onclick="openTab(event, 'Musteriler')">Müşteriler</button>
+                <button class="tab-button" onclick="openTab(event, 'Tedarikciler')">Tedarikçiler</button>
+            </div>
+
+            <div id="Musteriler" class="tab-content active">
+                <div class="content-grid">
+                    <div class="form-section">
+                        <h2 id="musteriFormBaslik">Yeni Müşteri Ekle</h2>
+                        <form id="musteriForm">
+                            <input type="hidden" id="musteriId">
+                            <div class="form-group"><label>Ad (*)</label><input type="text" id="musteriAd" required></div>
+                            <div class="form-group"><label>Sorumlu Kişi</label><input type="text" id="musteriSorumlu"></div>
+                            <div class="form-group"><label>Telefon</label><input type="text" id="musteriTelefon"></div>
+                            <div class="form-group"><label>E-posta</label><input type="email" id="musteriEmail"></div>
+                            <div class="form-group"><label>Adres</label><textarea id="musteriAdres" rows="3"></textarea></div>
+                            <div class="form-group"><label>Vergi No</label><input type="text" id="musteriVergiNo"></div>
+                            <button type="submit" class="btn btn-primary">Kaydet</button>
+                            <button type="button" class="btn" onclick="resetMusteriForm()">Yeni Kayıt</button>
+                        </form>
+                    </div>
+                    <div class="table-section">
+                        <h2>Mevcut Müşteriler</h2>
+                        <table>
+                            <thead><tr><th>Ad</th><th>Sorumlu</th><th>Telefon</th><th>İşlemler</th></tr></thead>
+                            <tbody id="musteriListesi"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div id="Tedarikciler" class="tab-content">
+                 <div class="content-grid">
+                    <div class="form-section">
+                        <h2 id="tedarikciFormBaslik">Yeni Tedarikçi Ekle</h2>
+                        <form id="tedarikciForm">
+                            <input type="hidden" id="tedarikciId">
+                            <div class="form-group"><label>Firma Adı (*)</label><input type="text" id="tedarikciFirmaAdi" required></div>
+                            <div class="form-group"><label>Yetkili Kişi</label><input type="text" id="tedarikciYetkili"></div>
+                            <div class="form-group"><label>Telefon</label><input type="text" id="tedarikciTelefon"></div>
+                            <div class="form-group"><label>E-posta</label><input type="email" id="tedarikciEmail"></div>
+                            <button type="submit" class="btn btn-primary">Kaydet</button>
+                            <button type="button" class="btn" onclick="resetTedarikciForm()">Yeni Kayıt</button>
+                        </form>
+                    </div>
+                    <div class="table-section">
+                        <h2>Mevcut Tedarikçiler</h2>
+                        <table>
+                            <thead><tr><th>Firma Adı</th><th>Yetkili</th><th>Telefon</th><th>İşlemler</th></tr></thead>
+                            <tbody id="tedarikciListesi"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_MUSTERI = '/api/musteriler';
+        const API_TEDARIKCI = '/api/tedarikciler';
+
+        // Genel Sekme Yönetimi
+        function openTab(evt, tabName) {
+            document.querySelectorAll('.tab-content').forEach(tc => tc.style.display = "none");
+            document.querySelectorAll('.tab-button').forEach(tb => tb.className = tb.className.replace(" active", ""));
+            document.getElementById(tabName).style.display = "block";
+            evt.currentTarget.className += " active";
+        }
+
+        // --- MÜŞTERİ İŞLEMLERİ ---
+        async function loadMusteriler() {
+            try {
+                const response = await fetch(API_MUSTERI);
+                const musteriler = await response.json();
+                const tbody = document.getElementById('musteriListesi');
+                tbody.innerHTML = '';
+                musteriler.forEach(m => {
+                    tbody.innerHTML += `<tr>
+                        <td>${m.ad}</td>
+                        <td>${m.sorumlu_kisi || '-'}</td>
+                        <td>${m.telefon || '-'}</td>
+                        <td class="action-buttons">
+                            <button class="edit-btn" onclick='editMusteri(${JSON.stringify(m)})'><i class="fas fa-edit"></i></button>
+                            <button class="delete-btn" onclick="deleteMusteri(${m.id})"><i class="fas fa-trash"></i></button>
+                        </td>
+                    </tr>`;
+                });
+            } catch (error) {
+                console.error("Müşteri verileri yüklenirken hata:", error);
+                alert("Müşteri verileri yüklenemedi.");
+            }
+        }
+        function resetMusteriForm() {
+            document.getElementById('musteriFormBaslik').innerText = 'Yeni Müşteri Ekle';
+            document.getElementById('musteriForm').reset();
+            document.getElementById('musteriId').value = '';
+        }
+        function editMusteri(musteri) {
+            document.getElementById('musteriFormBaslik').innerText = 'Müşteri Bilgilerini Düzenle';
+            document.getElementById('musteriId').value = musteri.id;
+            document.getElementById('musteriAd').value = musteri.ad;
+            document.getElementById('musteriSorumlu').value = musteri.sorumlu_kisi || '';
+            document.getElementById('musteriTelefon').value = musteri.telefon || '';
+            document.getElementById('musteriEmail').value = musteri.email || '';
+            document.getElementById('musteriAdres').value = musteri.adres || '';
+            document.getElementById('musteriVergiNo').value = musteri.vergi_no || '';
+        }
+        async function deleteMusteri(id) {
+            if (!confirm('Bu müşteriyi silmek istediğinizden emin misiniz?')) return;
+            try {
+                const response = await fetch(`${API_MUSTERI}/${id}`, { method: 'DELETE' });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.detail);
+                alert(result.message);
+                await loadMusteriler();
+            } catch (error) {
+                alert(`Hata: ${error.message}`);
+            }
+        }
+        
+        // --- TEDARİKÇİ İŞLEMLERİ ---
+        async function loadTedarikciler() {
+            try {
+                const response = await fetch(API_TEDARIKCI);
+                const tedarikciler = await response.json();
+                const tbody = document.getElementById('tedarikciListesi');
+                tbody.innerHTML = '';
+                tedarikciler.forEach(t => {
+                    tbody.innerHTML += `<tr>
+                        <td>${t.firma_adi}</td>
+                        <td>${t.yetkili_kisi || '-'}</td>
+                        <td>${t.telefon || '-'}</td>
+                        <td class="action-buttons">
+                            <button class="edit-btn" onclick='editTedarikci(${JSON.stringify(t)})'><i class="fas fa-edit"></i></button>
+                            <button class="delete-btn" onclick="deleteTedarikci(${t.id})"><i class="fas fa-trash"></i></button>
+                        </td>
+                    </tr>`;
+                });
+            } catch (error) {
+                console.error("Tedarikçi verileri yüklenirken hata:", error);
+                alert("Tedarikçi verileri yüklenemedi.");
+            }
+        }
+        function resetTedarikciForm() {
+            document.getElementById('tedarikciFormBaslik').innerText = 'Yeni Tedarikçi Ekle';
+            document.getElementById('tedarikciForm').reset();
+            document.getElementById('tedarikciId').value = '';
+        }
+        function editTedarikci(tedarikci) {
+            document.getElementById('tedarikciFormBaslik').innerText = 'Tedarikçi Bilgilerini Düzenle';
+            document.getElementById('tedarikciId').value = tedarikci.id;
+            document.getElementById('tedarikciFirmaAdi').value = tedarikci.firma_adi;
+            document.getElementById('tedarikciYetkili').value = tedarikci.yetkili_kisi || '';
+            document.getElementById('tedarikciTelefon').value = tedarikci.telefon || '';
+            document.getElementById('tedarikciEmail').value = tedarikci.email || '';
+        }
+        async function deleteTedarikci(id) {
+            if (!confirm('Bu tedarikçiyi silmek istediğinizden emin misiniz?')) return;
+            try {
+                const response = await fetch(`${API_TEDARIKCI}/${id}`, { method: 'DELETE' });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.detail);
+                alert(result.message);
+                await loadTedarikciler();
+            } catch (error) {
+                alert(`Hata: ${error.message}`);
+            }
+        }
+
+        // Sayfa yüklendiğinde
+        document.addEventListener('DOMContentLoaded', () => {
+            loadMusteriler();
+            loadTedarikciler();
+            
+            // Müşteri formu olay dinleyicisi
+            document.getElementById('musteriForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const id = document.getElementById('musteriId').value;
+                const data = {
+                    ad: document.getElementById('musteriAd').value,
+                    sorumlu_kisi: document.getElementById('musteriSorumlu').value,
+                    telefon: document.getElementById('musteriTelefon').value,
+                    email: document.getElementById('musteriEmail').value,
+                    adres: document.getElementById('musteriAdres').value,
+                    vergi_no: document.getElementById('musteriVergiNo').value,
+                };
+                const response = await fetch(id ? `${API_MUSTERI}/${id}` : API_MUSTERI, {
+                    method: id ? 'PUT' : 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(data)
+                });
+                if (response.ok) { 
+                    const result = await response.json();
+                    alert(result.message);
+                    resetMusteriForm(); 
+                    await loadMusteriler(); 
+                }
+                else { 
+                    const result = await response.json();
+                    alert(`Hata: ${result.detail}`); 
+                }
+            });
+
+            // Tedarikçi formu olay dinleyicisi
+            document.getElementById('tedarikciForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const id = document.getElementById('tedarikciId').value;
+                const data = {
+                    firma_adi: document.getElementById('tedarikciFirmaAdi').value,
+                    yetkili_kisi: document.getElementById('tedarikciYetkili').value,
+                    telefon: document.getElementById('tedarikciTelefon').value,
+                    email: document.getElementById('tedarikciEmail').value
+                };
+                const response = await fetch(id ? `${API_TEDARIKCI}/${id}` : API_TEDARIKCI, {
+                    method: id ? 'PUT' : 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(data)
+                });
+                if (response.ok) { 
+                    const result = await response.json();
+                    alert(result.message);
+                    resetTedarikciForm(); 
+                    await loadTedarikciler(); 
+                }
+                else { 
+                    const result = await response.json();
+                    alert(`Hata: ${result.detail}`); 
+                }
+            });
+            
+            // Onclick fonksiyonlarını window objesine ekleme
+            window.openTab = openTab;
+            window.loadMusteriler = loadMusteriler;
+            window.resetMusteriForm = resetMusteriForm;
+            window.editMusteri = editMusteri;
+            window.deleteMusteri = deleteMusteri;
+            window.loadTedarikciler = loadTedarikciler;
+            window.resetTedarikciForm = resetTedarikciForm;
+            window.editTedarikci = editTedarikci;
+            window.deleteTedarikci = deleteTedarikci;
+        });
+    </script>
+</body>
+</html>

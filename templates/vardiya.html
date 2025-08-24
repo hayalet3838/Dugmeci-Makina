@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Vardiya Yönetimi ve Planlama</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root { --nav-bg: #ffffff; --main-bg: #f1f5f9; --text-dark: #0f172a; --text-light: #64748b; --primary-color: #3b82f6; --border-color: #e2e8f0; --red-color: #ef4444; --green-color: #22c55e;}
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background-color: var(--main-bg); margin: 0; padding-top: 70px; }
+        .top-nav { background-color: var(--nav-bg); padding: 0 2rem; height: 70px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); display: flex; align-items: center; justify-content: space-between; position: fixed; top: 0; left: 0; width: 100%; box-sizing: border-box; }
+        .logo { font-size: 1.4rem; font-weight: 600; color: var(--text-dark); text-decoration: none; }
+        .container { max-width: 1600px; margin: 1.5rem auto; padding: 0 2rem; }
+        .content-grid { display: grid; grid-template-columns: 400px 1fr; gap: 2rem; }
+        .card { background-color: #fff; padding: 2rem; border-radius: 8px; border: 1px solid var(--border-color); }
+        h1, h2, h3 { color: var(--text-dark); margin-top: 0; }
+        h1 { margin-bottom: 2rem; }
+        h2 { font-size: 1.5rem; font-weight: 600; margin-bottom: 1.5rem; }
+        h3 { font-size: 1.1rem; font-weight: 600; margin-top: 2rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border-color);}
+        .form-grup { margin-bottom: 1rem; }
+        .form-grup label { display: block; font-size: 0.9rem; font-weight: 500; margin-bottom: 0.5rem; }
+        .form-grup input { width: 100%; padding: 0.8rem; border: 1px solid var(--border-color); border-radius: 6px; box-sizing: border-box; }
+        .btn { border: none; padding: 0.8rem 1.5rem; border-radius: 6px; font-size: 1rem; font-weight: 600; cursor: pointer; }
+        .btn-primary { background-color: var(--primary-color); color: white; width: 100%; }
+        .btn-success { background-color: var(--green-color); color: white; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { text-align: left; padding: 0.8rem; border-bottom: 1px solid var(--border-color); }
+        .actions button { background: none; border: none; font-size: 1rem; cursor: pointer; color: var(--red-color); }
+        .plan-header { display: flex; justify-content: space-between; align-items: center; }
+        .plan-controls { display: flex; align-items: center; gap: 1rem; }
+        #planContainer { max-height: 70vh; overflow: auto; margin-top: 1.5rem; border: 1px solid var(--border-color); border-radius: 8px; }
+        .vardiya-table { border-collapse: separate; border-spacing: 0; }
+        .vardiya-table th, .vardiya-table td { text-align: center; vertical-align: middle; padding: 0.5rem; min-width: 60px; border: 1px solid var(--border-color); }
+        .vardiya-table th { position: sticky; top: -1px; background-color: #f8fafc; z-index: 2; }
+        .vardiya-table .personel-col { position: sticky; left: -1px; background-color: #f8fafc; z-index: 1; min-width: 150px; text-align: left; font-weight: 600; }
+        .vardiya-table select { width: 100%; border: none; background: transparent; -webkit-appearance: none; appearance: none; text-align: center; font-family: inherit; font-size: 0.9rem; }
+    </style>
+</head>
+<body>
+    <nav class="top-nav">
+        <a href="/" class="logo">Düğmeci Makina Yönetim Sistemi</a>
+        <a href="/" class="btn-primary" style="text-decoration: none; background-color: var(--primary-color); color: white; padding: 0.7rem 1.5rem; border-radius: 6px;">Ana Sayfaya Dön</a>
+    </nav>
+    <div class="container">
+        <h1>Vardiya Yönetimi ve Planlama</h1>
+        <div class="content-grid">
+            <div class="card">
+                <h2>Vardiya Tanımları</h2>
+                <table><thead><tr><th>Adı</th><th>Saatler</th><th>İşlemler</th></tr></thead><tbody id="vardiyaListesi"></tbody></table>
+                <h3>Yeni Vardiya Ekle</h3>
+                <form id="vardiyaForm">
+                    <div class="form-grup"><label for="vardiya_adi">Vardiya Adı</label><input type="text" id="vardiya_adi" required></div>
+                    <div class="form-grup"><label for="baslangic_saati">Başlangıç Saati</label><input type="time" id="baslangic_saati" required></div>
+                    <div class="form-grup"><label for="bitis_saati">Bitiş Saati</label><input type="time" id="bitis_saati" required></div>
+                    <button type="submit" class="btn btn-primary">Vardiya Ekle</button>
+                </form>
+            </div>
+            <div class="card">
+                <div class="plan-header">
+                    <h2>Aylık Vardiya Planı</h2>
+                    <div class="plan-controls">
+                        <input type="month" id="aySecici" class="form-grup">
+                        <button id="planiGetirBtn" class="btn" style="background-color: var(--primary-color); color:white;">Getir</button>
+                        <button id="planiKaydetBtn" class="btn btn-success" style="display:none;">Değişiklikleri Kaydet</button>
+                    </div>
+                </div>
+                <div id="planContainer"><p style="text-align: center; padding: 2rem; color: var(--text-light);">Lütfen bir yıl ve ay seçerek planı getirin.</p></div>
+            </div>
+        </div>
+    </div>
+    <script>
+        const API_PREFIX = '/api';
+        let personelList = [], vardiyaList = [];
+
+        async function loadVardiyalar() {
+            try {
+                const response = await fetch(`${API_PREFIX}/vardiyalar`);
+                if (!response.ok) throw new Error("Vardiyalar yüklenemedi.");
+                vardiyaList = await response.json();
+                const tbody = document.getElementById('vardiyaListesi');
+                tbody.innerHTML = '';
+                if (vardiyaList.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="3" style="text-align: center;">Kayıtlı vardiya tanımı bulunmamaktadır.</td></tr>';
+                    return;
+                }
+                vardiyaList.forEach(v => {
+                    tbody.innerHTML += `
+                        <tr>
+                            <td>${v.vardiya_adi}</td>
+                            <td>${v.baslangic_saati.substring(0, 5)} - ${v.bitis_saati.substring(0, 5)}</td>
+                            <td class="actions"><button onclick="deleteVardiya(${v.id})"><i class="fas fa-trash"></i></button></td>
+                        </tr>`;
+                });
+            } catch (error) {
+                console.error("Vardiyalar yüklenirken hata:", error);
+                alert("Vardiyalar yüklenemedi.");
+            }
+        }
+        
+        async function loadPersonel() {
+            try {
+                const response = await fetch(`${API_PREFIX}/personel`);
+                if (!response.ok) throw new Error("Personel listesi yüklenemedi.");
+                personelList = await response.json();
+            } catch (error) {
+                console.error("Personel yüklenirken hata:", error);
+                alert("Personel listesi yüklenemedi.");
+            }
+        }
+
+        async function createVardiya(event) {
+            event.preventDefault();
+            const form = event.target;
+            const data = {
+                vardiya_adi: form.vardiya_adi.value,
+                baslangic_saati: form.baslangic_saati.value,
+                bitis_saati: form.bitis_saati.value,
+            };
+            try {
+                const response = await fetch(`${API_PREFIX}/vardiyalar`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(data)
+                });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.detail);
+                alert(result.message);
+                form.reset();
+                await loadVardiyalar();
+            } catch (error) {
+                alert(`Hata: ${error.message}`);
+            }
+        }
+
+        async function deleteVardiya(id) {
+            if (!confirm('Bu vardiya tanımını silerseniz, bu vardiyaya atanmış tüm personel planları da silinir. Emin misiniz?')) return;
+            try {
+                const response = await fetch(`${API_PREFIX}/vardiyalar/${id}`, { method: 'DELETE' });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.detail);
+                alert(result.message);
+                await loadVardiyalar();
+            } catch (error) {
+                alert(`Hata: ${error.message}`);
+            }
+        }
+
+        async function generateCalendar() {
+            const planContainer = document.getElementById('planContainer');
+            const aySecici = document.getElementById('aySecici');
+            const aySeciciValue = aySecici.value;
+            
+            if (!aySeciciValue) {
+                alert("Lütfen bir ay seçin.");
+                return;
+            }
+            
+            planContainer.innerHTML = '<p style="text-align: center; padding: 2rem;">Yükleniyor...</p>';
+            const [year, month] = aySeciciValue.split('-');
+            const daysInMonth = new Date(year, month, 0).getDate();
+            
+            try {
+                const response = await fetch(`${API_PREFIX}/personel-vardiyalari?yil=${year}&ay=${month}`);
+                if (!response.ok) throw new Error('Vardiya planları yüklenemedi.');
+                const atamalar = await response.json();
+                
+                let headerHtml = '<tr><th class="personel-col">Personel</th>';
+                for (let i = 1; i <= daysInMonth; i++) headerHtml += `<th>${i}</th>`;
+                headerHtml += '</tr>';
+
+                let bodyHtml = '';
+                personelList.forEach(personel => {
+                    bodyHtml += `<tr><td class="personel-col">${personel.ad_soyad}</td>`;
+                    for (let day = 1; day <= daysInMonth; day++) {
+                        const tarih = `${year}-${month.padStart(2, '0')}-${day.toString().padStart(2, '0')}`;
+                        let optionsHtml = '<option value="0">Boş</option>';
+                        vardiyaList.forEach(v => { optionsHtml += `<option value="${v.id}">${v.vardiya_adi.substring(0,3)}</option>`; });
+                        const mevcutAtama = atamalar[personel.id] ? (atamalar[personel.id][day] || 0) : 0;
+                        
+                        bodyHtml += `<td><select data-personel-id="${personel.id}" data-tarih="${tarih}" onchange="this.dataset.changed='true'">
+                            ${optionsHtml.replace(`value="${mevcutAtama}"`, `value="${mevcutAtama}" selected`)}
+                        </select></td>`;
+                    }
+                    bodyHtml += '</tr>';
+                });
+
+                planContainer.innerHTML = `<table class="vardiya-table"><thead>${headerHtml}</thead><tbody>${bodyHtml}</tbody></table>`;
+                document.getElementById('planiKaydetBtn').style.display = 'inline-block';
+            } catch (error) {
+                console.error("Vardiya planı oluşturulurken hata:", error);
+                planContainer.innerHTML = `<p style="text-align: center; padding: 2rem; color: var(--red-color);">Vardiya planı yüklenemedi. Hata: ${error.message}</p>`;
+            }
+        }
+
+        async function saveVardiyaPlani() {
+            const atamalar = [];
+            document.querySelectorAll("select[data-changed='true']").forEach(select => {
+                atamalar.push({
+                    personel_id: parseInt(select.dataset.personelId),
+                    vardiya_id: parseInt(select.value),
+                    tarih: select.dataset.tarih,
+                });
+            });
+            if (atamalar.length === 0) return alert('Kaydedilecek bir değişiklik yapılmadı.');
+            
+            try {
+                const response = await fetch(`${API_PREFIX}/personel-vardiyalari`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ atamalar })
+                });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.detail);
+                alert(result.message);
+                document.querySelectorAll("select[data-changed='true']").forEach(select => select.removeAttribute('data-changed'));
+            } catch (error) {
+                alert(`Hata: ${error.message}`);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            await Promise.all([loadVardiyalar(), loadPersonel()]);
+            const now = new Date();
+            document.getElementById('aySecici').value = `${now.getFullYear()}-${(now.getMonth() + 1).toString().padStart(2, '0')}`;
+            document.getElementById('vardiyaForm').addEventListener('submit', createVardiya);
+            document.getElementById('planiGetirBtn').addEventListener('click', generateCalendar);
+            document.getElementById('planiKaydetBtn').addEventListener('click', saveVardiyaPlani);
+
+            // Fonksiyonları global scope'a taşıma
+            window.deleteVardiya = deleteVardiya;
+        });
+    </script>
+</body>
+</html>

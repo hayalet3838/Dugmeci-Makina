@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Personel Yönetimi</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root { --nav-bg: #ffffff; --main-bg: #f1f5f9; --text-dark: #0f172a; --text-light: #64748b; --primary-color: #3b82f6; --border-color: #e2e8f0; --red-color: #ef4444;}
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background-color: var(--main-bg); margin: 0; padding-top: 70px; }
+        .top-nav { background-color: var(--nav-bg); padding: 0 2rem; height: 70px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); display: flex; align-items: center; justify-content: space-between; position: fixed; top: 0; left: 0; width: 100%; box-sizing: border-box; }
+        .logo { font-size: 1.4rem; font-weight: 600; color: var(--text-dark); text-decoration: none; }
+        .container { max-width: 1400px; margin: 1.5rem auto; padding: 0 2rem; }
+        .content-grid { display: grid; grid-template-columns: 380px 1fr; gap: 2rem; }
+        .form-section, .table-section { background-color: #fff; padding: 1.5rem; border-radius: 8px; border: 1px solid var(--border-color); }
+        h1, h2 { color: var(--text-dark); margin-top: 0; }
+        h1 { margin-bottom: 2rem; }
+        h2 { font-size: 1.25rem; font-weight: 600; margin-bottom: 1.5rem; }
+        table { width: 100%; border-collapse: collapse; }
+        td, th { text-align: left; padding: 0.8rem 1rem; border-bottom: 1px solid var(--border-color); font-size: 0.9rem; vertical-align: middle; }
+        th { background-color: #f8fafc; font-weight: 600; }
+        .form-group { margin-bottom: 1rem; }
+        .form-group label { display: block; font-size: 0.85rem; font-weight: 500; margin-bottom: 0.5rem; }
+        .form-group input { width: 100%; padding: 0.6rem; border: 1px solid var(--border-color); border-radius: 6px; box-sizing: border-box; }
+        .btn-primary { background-color: var(--primary-color); color: #fff; border: none; padding: 0.7rem 1.5rem; border-radius: 6px; font-size: 0.9rem; font-weight: 500; cursor: pointer; margin-top: 1rem; }
+        .action-buttons button { background: none; border: none; font-size: 1rem; cursor: pointer; color: var(--red-color); }
+    </style>
+</head>
+<body>
+    <nav class="top-nav">
+        <a href="/" class="logo">Düğmeci Makina Yönetim Sistemi</a>
+        <a href="/" class="btn-primary" style="text-decoration: none; background-color: var(--primary-color); color: white; padding: 0.7rem 1.5rem; border-radius: 6px;">Ana Sayfaya Dön</a>
+    </nav>
+    <div class="container">
+        <h1>Personel Yönetimi</h1>
+        <div class="content-grid">
+            <div class="form-section">
+                <h2 id="formBaslik">Yeni Personel Ekle</h2>
+                <form id="personelForm">
+                    <input type="hidden" id="personelId">
+                    <div class="form-group"><label for="adSoyad">Ad Soyad (*)</label><input type="text" id="adSoyad" required></div>
+                    <div class="form-group"><label for="pozisyon">Pozisyon</label><input type="text" id="pozisyon"></div>
+                    <div class="form-group"><label for="iseGirisTarihi">İşe Giriş Tarihi</label><input type="date" id="iseGirisTarihi"></div>
+                    <button type="submit" class="btn-primary">Kaydet</button>
+                    <button type="button" class="btn-primary" onclick="resetForm()">Yeni Kayıt</button>
+                </form>
+            </div>
+            <div class="table-section">
+                <h2>Mevcut Personel</h2>
+                <table id="personelTablosu">
+                    <thead>
+                        <tr>
+                            <th>AD SOYAD</th>
+                            <th>POZİSYON</th>
+                            <th>İŞE GİRİŞ TARİHİ</th>
+                            <th>İŞLEMLER</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <script>
+        const API_PREFIX = '/api';
+        const form = document.getElementById('personelForm');
+
+        async function loadPersonel() {
+            try {
+                const response = await fetch(`${API_PREFIX}/personel`);
+                const personeller = await response.json();
+                renderPersonel(personeller);
+            } catch (error) {
+                console.error('Personel yüklenirken hata:', error);
+                alert("Personel listesi yüklenemedi.");
+            }
+        }
+
+        function renderPersonel(personeller) {
+            const tbody = document.getElementById('personelTablosu').querySelector('tbody');
+            tbody.innerHTML = '';
+            if (personeller.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align: center;">Kayıtlı personel bulunmamaktadır.</td></tr>';
+                return;
+            }
+            personeller.forEach(p => {
+                const iseGirisTarihi = p.ise_giris_tarihi ? new Date(p.ise_giris_tarihi).toLocaleDateString('tr-TR') : '-';
+                const row = `
+                    <tr>
+                        <td>${p.ad_soyad}</td>
+                        <td>${p.pozisyon || '-'}</td>
+                        <td>${iseGirisTarihi}</td>
+                        <td class="action-buttons">
+                            <button onclick='editPersonel(${JSON.stringify(p)})'><i class="fas fa-edit"></i></button>
+                            <button onclick="deletePersonel(${p.id})"><i class="fas fa-trash-can"></i></button>
+                        </td>
+                    </tr>
+                `;
+                tbody.innerHTML += row;
+            });
+        }
+
+        async function createOrUpdatePersonel(event) {
+            event.preventDefault();
+            const id = document.getElementById('personelId').value;
+            const data = {
+                ad_soyad: document.getElementById('adSoyad').value,
+                pozisyon: document.getElementById('pozisyon').value || null,
+                ise_giris_tarihi: document.getElementById('iseGirisTarihi').value || null
+            };
+            const method = id ? 'PUT' : 'POST';
+            const url = id ? `${API_PREFIX}/personel/${id}` : `${API_PREFIX}/personel`;
+
+            try {
+                const response = await fetch(url, {
+                    method: method,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.detail);
+                alert(result.message);
+                resetForm();
+                await loadPersonel();
+            } catch (error) {
+                alert(`Hata: ${error.message}`);
+            }
+        }
+
+        async function deletePersonel(id) {
+            if (!confirm("Bu personeli silmek istediğinizden emin misiniz?")) return;
+            try {
+                const response = await fetch(`${API_PREFIX}/personel/${id}`, { method: 'DELETE' });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.detail);
+                alert(result.message);
+                await loadPersonel();
+            } catch (error) {
+                alert(`Hata: ${error.message}`);
+            }
+        }
+        
+        function editPersonel(personel) {
+            document.getElementById('formBaslik').innerText = 'Personel Bilgilerini Düzenle';
+            document.getElementById('personelId').value = personel.id;
+            document.getElementById('adSoyad').value = personel.ad_soyad;
+            document.getElementById('pozisyon').value = personel.pozisyon || '';
+            document.getElementById('iseGirisTarihi').value = personel.ise_giris_tarihi || '';
+        }
+
+        function resetForm() {
+            document.getElementById('formBaslik').innerText = 'Yeni Personel Ekle';
+            form.reset();
+            document.getElementById('personelId').value = '';
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadPersonel();
+            form.addEventListener('submit', createOrUpdatePersonel);
+            
+            // Fonksiyonları global scope'a taşıma
+            window.deletePersonel = deletePersonel;
+            window.editPersonel = editPersonel;
+            window.resetForm = resetForm;
+        });
+    </script>
+</body>
+</html>

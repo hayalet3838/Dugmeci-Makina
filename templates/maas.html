@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Maaş Yönetimi</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root { --nav-bg: #ffffff; --main-bg: #f1f5f9; --text-dark: #0f172a; --text-light: #64748b; --primary-color: #3b82f6; --border-color: #e2e8f0; --red-color: #ef4444; --green-color: #22c55e;}
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background-color: var(--main-bg); margin: 0; padding-top: 70px; }
+        .top-nav { background-color: var(--nav-bg); padding: 0 2rem; height: 70px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); display: flex; align-items: center; justify-content: space-between; position: fixed; top: 0; left: 0; width: 100%; box-sizing: border-box; }
+        .logo { font-size: 1.4rem; font-weight: 600; color: var(--text-dark); text-decoration: none; }
+        .container { max-width: 1400px; margin: 1.5rem auto; padding: 0 2rem; }
+        .content-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; align-items: start; }
+        .card { background-color: #fff; padding: 2rem; border-radius: 8px; border: 1px solid var(--border-color); }
+        h1, h2 { color: var(--text-dark); margin-top: 0; }
+        h1 { margin-bottom: 2rem; }
+        h2 { font-size: 1.5rem; font-weight: 600; margin-bottom: 1.5rem; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { text-align: left; padding: 0.8rem; border-bottom: 1px solid var(--border-color); vertical-align: middle;}
+        .form-grup { margin-bottom: 1rem; }
+        .form-grup label { display: block; font-size: 0.9rem; font-weight: 500; margin-bottom: 0.5rem; }
+        .form-grup input, .form-grup select { width: 100%; padding: 0.8rem; border: 1px solid var(--border-color); border-radius: 6px; box-sizing: border-box; }
+        .btn { border: none; padding: 0.8rem 1.5rem; border-radius: 6px; font-size: 1rem; font-weight: 600; cursor: pointer; }
+        .btn-primary { background-color: var(--primary-color); color: white; }
+        .actions button { background: none; border: none; font-size: 1rem; cursor: pointer; }
+        .edit-btn { color: var(--primary-color); }
+        .delete-btn { color: var(--red-color); }
+
+        /* Yeni şifre ekranı stilleri */
+        .password-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            flex-direction: column;
+            text-align: center;
+        }
+        .password-box {
+            background: #fff;
+            padding: 40px;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+        .password-box h2 { color: var(--text-dark); font-size: 1.8rem; margin-bottom: 1.5rem; }
+        .password-box p { color: var(--text-light); font-size: 1rem; margin-bottom: 1rem; }
+        .password-box input {
+            width: 250px;
+            padding: 10px;
+            font-size: 1rem;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            margin-bottom: 15px;
+        }
+        .password-box button {
+            background-color: var(--primary-color);
+            color: #fff;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .password-box button:hover {
+            opacity: 0.9;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="password-overlay" id="passwordOverlay">
+        <div class="password-box">
+            <h2>Maaş Yönetimi</h2>
+            <p>Akın Abiden izin almadan giremezsin!</p>
+            <p>Lütfen şifreyi giriniz.</p>
+            <input type="password" id="passwordInput" placeholder="Şifre">
+            <button onclick="checkPassword()">Giriş Yap</button>
+        </div>
+    </div>
+
+    <div id="appContent" style="display:none;">
+        <nav class="top-nav">
+            <a href="/" class="logo">Düğmeci Makina Yönetim Sistemi</a>
+            <a href="/" class="btn btn-primary" style="text-decoration: none;">Ana Sayfaya Dön</a>
+        </nav>
+        <div class="container">
+            <h1>Maaş Yönetimi</h1>
+            <div class="card" style="margin-bottom: 2rem;">
+                <h2>Personel Maaş Bilgileri</h2>
+                <table>
+                    <thead><tr><th>Ad Soyad</th><th>Pozisyon</th><th>Net Maaş</th><th>İşlemler</th></tr></thead>
+                    <tbody id="personelMaasListesi"></tbody>
+                </table>
+            </div>
+            <div class="content-grid">
+                <div class="card">
+                    <h2>Yeni Bordro Oluştur</h2>
+                    <form id="bordroForm">
+                        <div class="form-grup">
+                            <label for="personelSec">Personel</label>
+                            <select id="personelSec" required></select>
+                        </div>
+                        <div class="form-grup">
+                            <label for="donemSec">Dönem (Yıl-Ay)</label>
+                            <input type="month" id="donemSec" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary" style="width: 100%;">Bordro Oluştur</button>
+                    </form>
+                </div>
+                <div class="card">
+                    <h2>Geçmiş Bordrolar</h2>
+                    <table>
+                        <thead><tr><th>Personel</th><th>Dönem</th><th>Net Maaş</th><th>İşlemler</th></tr></thead>
+                        <tbody id="bordroListesi"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_PREFIX = '/api';
+
+        // Şifre kontrol fonksiyonu
+        async function checkPassword() {
+            const passwordInput = document.getElementById('passwordInput').value;
+            
+            try {
+                // Veritabanından maaş şifresini çek
+                const ayarlarResponse = await fetch(`${API_PREFIX}/sistem-ayarlari`);
+                const ayarlar = await ayarlarResponse.json();
+                const maasSifresiAyar = ayarlar.find(ayar => ayar.ayar_anahtari === 'maas_sifresi');
+                
+                if (maasSifresiAyar && passwordInput === maasSifresiAyar.ayar_degeri) {
+                    // Şifre doğruysa, şifre katmanını gizle
+                    document.getElementById('passwordOverlay').style.display = 'none';
+                    document.getElementById('appContent').style.display = 'block';
+                    loadData(); // Verileri yükle
+                } else {
+                    alert("Yanlış şifre! Lütfen tekrar deneyin.");
+                }
+            } catch (error) {
+                console.error("Şifre kontrolü sırasında bir hata oluştu:", error);
+                alert("Şifre kontrolü sırasında bir hata oluştu.");
+            }
+        }
+        
+        // Şifre ekranı için Enter tuşunu dinle
+        document.getElementById('passwordInput').addEventListener('keypress', function(event) {
+            if (event.key === 'Enter') {
+                checkPassword();
+            }
+        });
+
+        async function loadData() {
+            loadPersonel();
+            loadBordrolar();
+            const now = new Date();
+            document.getElementById('donemSec').value = `${now.getFullYear()}-${(now.getMonth() + 1).toString().padStart(2, '0')}`;
+        }
+
+        async function loadPersonel() {
+            try {
+                const response = await fetch(`${API_PREFIX}/personel`);
+                const personeller = await response.json();
+                const tbody = document.getElementById('personelMaasListesi');
+                const select = document.getElementById('personelSec');
+                tbody.innerHTML = '';
+                select.innerHTML = '<option value="">Personel Seçiniz...</option>';
+                if (personeller.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="4" style="text-align: center;">Kayıtlı personel bulunmamaktadır.</td></tr>';
+                    return;
+                }
+                personeller.forEach(p => {
+                    const maas = p.net_maas ? parseFloat(p.net_maas).toLocaleString('tr-TR', { style: 'currency', currency: 'TRY' }) : 'Girilmedi';
+                    tbody.innerHTML += `
+                        <tr>
+                            <td>${p.ad_soyad}</td>
+                            <td>${p.pozisyon || '-'}</td>
+                            <td>${maas}</td>
+                            <td class="actions">
+                                <button class="edit-btn" onclick="editMaas(${p.id})"><i class="fas fa-edit"></i></button>
+                            </td>
+                        </tr>`;
+                    select.innerHTML += `<option value="${p.id}">${p.ad_soyad}</option>`;
+                });
+            } catch (error) {
+                console.error('Personel bilgileri yüklenirken hata:', error);
+                alert("Personel bilgileri yüklenemedi.");
+            }
+        }
+
+        async function loadBordrolar() {
+            try {
+                const response = await fetch(`${API_PREFIX}/maas-bordrolari`);
+                const bordrolar = await response.json();
+                const tbody = document.getElementById('bordroListesi');
+                tbody.innerHTML = '';
+                if (bordrolar.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="4" style="text-align: center;">Kayıtlı bordro bulunmamaktadır.</td></tr>';
+                    return;
+                }
+                bordrolar.forEach(b => {
+                    const netMaas = parseFloat(b.net_maas).toLocaleString('tr-TR', { style: 'currency', currency: 'TRY' });
+                    tbody.innerHTML += `
+                        <tr>
+                            <td>${b.ad_soyad}</td>
+                            <td>${b.odeme_tarihi}</td>
+                            <td>${netMaas}</td>
+                            <td class="actions">
+                                <button class="delete-btn" onclick="deleteBordro(${b.id})"><i class="fas fa-trash"></i></button>
+                            </td>
+                        </tr>`;
+                });
+            } catch (error) {
+                console.error('Bordrolar yüklenirken hata:', error);
+                alert("Geçmiş bordrolar yüklenemedi.");
+            }
+        }
+
+        function editMaas(personelId) {
+            const maas = prompt("Lütfen personel için yeni net maaşı girin (örn: 25000):");
+            if (maas && !isNaN(parseFloat(maas))) {
+                fetch(`${API_PREFIX}/personel/${personelId}/maas`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ net_maas: parseFloat(maas) })
+                }).then(response => {
+                    if (response.ok) {
+                        alert('Maaş güncellendi.');
+                        loadPersonel();
+                    } else {
+                        response.json().then(err => alert(`Hata: ${err.detail}`));
+                    }
+                });
+            } else if (maas !== null) {
+                alert("Lütfen geçerli bir sayı girin.");
+            }
+        }
+
+        async function createBordro(event) {
+            event.preventDefault();
+            const data = {
+                personel_id: document.getElementById('personelSec').value,
+                donem: document.getElementById('donemSec').value
+            };
+            if (!data.personel_id) {
+                alert("Lütfen bir personel seçin.");
+                return;
+            }
+            try {
+                const response = await fetch(`${API_PREFIX}/maas-bordrolari`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.detail);
+                alert(result.message);
+                loadBordrolar();
+            } catch (error) {
+                alert(`Hata: ${error.message}`);
+            }
+        }
+
+        async function deleteBordro(bordroId) {
+            if (!confirm("Bu bordroyu silmek istediğinizden emin misiniz?")) return;
+             try {
+                const response = await fetch(`${API_PREFIX}/maas-bordrolari/${bordroId}`, { method: 'DELETE' });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.detail);
+                alert(result.message);
+                loadBordrolar();
+            } catch (error) {
+                alert(`Hata: ${error.message}`);
+            }
+        }
+    </script>
+</body>
+</html>

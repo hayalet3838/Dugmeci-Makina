@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Stok Yönetimi</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --nav-bg: #ffffff; --main-bg: #f1f5f9; --text-dark: #0f172a; 
+            --text-light: #64748b; --primary-color: #3b82f6; --border-color: #e2e8f0; 
+            --icon-bg: #dbeafe; --red-color: #ef4444; 
+        }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background-color: var(--main-bg); margin: 0; padding-top: 70px; }
+        .top-nav { background-color: var(--nav-bg); padding: 0 2rem; height: 70px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); display: flex; align-items: center; justify-content: space-between; position: fixed; top: 0; left: 0; width: 100%; box-sizing: border-box; z-index: 1000; }
+        .logo { font-size: 1.4rem; font-weight: 600; color: var(--text-dark); text-decoration: none; }
+        .container { max-width: 1400px; margin: 0 auto; padding: 1.5rem 2rem; }
+        .content-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
+        .card { background-color: #fff; padding: 1.5rem; border-radius: 8px; border: 1px solid var(--border-color); display: flex; flex-direction: column;}
+        .card h2 { margin-top: 0; margin-bottom: 1.5rem; font-size: 1.25rem; font-weight: 600; }
+        .table-container { overflow-x: auto; margin-bottom: 1.5rem; max-height: 400px; flex-grow: 1; }
+        table { width: 100%; border-collapse: collapse; }
+        td, th { text-align: left; padding: 0.8rem 1rem; border-bottom: 1px solid var(--border-color); font-size: 0.9rem; }
+        th { background-color: #f8fafc; font-weight: 600; position: sticky; top: 0; }
+        .action-buttons button { background: none; border: none; font-size: 1rem; cursor: pointer; margin: 0 0.2rem; }
+        .action-buttons .fa-trash-can { color: var(--red-color); }
+        .action-buttons .fa-pencil { color: var(--primary-color); }
+        .form-wrapper { margin-top: auto; }
+        .form-group { margin-bottom: 1rem; }
+        .form-group label { display: block; font-size: 0.85rem; font-weight: 500; margin-bottom: 0.5rem; }
+        .form-group input { width: 100%; padding: 0.6rem; border: 1px solid var(--border-color); border-radius: 6px; box-sizing: border-box; }
+        .btn-primary { background-color: var(--primary-color); color: #fff; border: none; padding: 0.6rem 1.2rem; border-radius: 6px; font-size: 0.9rem; font-weight: 500; cursor: pointer; }
+        .btn-secondary { background-color: #e2e8f0; color: var(--text-dark); border: none; padding: 0.6rem 1rem; border-radius: 6px; font-size: 0.9rem; cursor: pointer; }
+        .btn-group { display: flex; gap: 1rem; margin-top: 1.5rem; }
+    </style>
+</head>
+<body>
+    <nav class="top-nav">
+        <a href="/" class="logo">Düğmeci Makina Yönetim Sistemi</a>
+        <a href="/" class="btn-primary" style="text-decoration: none; background-color: var(--primary-color); color: white; padding: 0.7rem 1.5rem; border-radius: 6px;">Ana Sayfaya Dön</a>
+    </nav>
+    <div class="container">
+        <div class="content-grid">
+            <div class="card" id="urun-card">
+                <h2 id="urunFormBaslik">Ürün Stokları</h2>
+                <div class="table-container">
+                    <table id="urunTablosu">
+                        <thead><tr><th>KOD</th><th>AD</th><th>MİKTAR</th><th>İŞLEMLER</th></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+                <div class="form-wrapper">
+                    <h3 id="urunFormTitle" style="font-size: 1.1rem; font-weight: 600;">Yeni Ürün Ekle</h3>
+                    <form id="urunForm">
+                        <input type="hidden" id="editUrunId">
+                        <div class="form-group"><label>Ürün Kodu</label><input type="text" id="urunKodu"></div>
+                        <div class="form-group"><label>Ürün Adı</label><input type="text" id="urunAdi"></div>
+                        <div class="form-group"><label>Stok Miktarı</label><input type="number" id="urunStokMiktari" step="0.01"></div>
+                        <div class="btn-group">
+                            <button type="submit" class="btn-primary">Kaydet</button>
+                            <button type="button" class="btn-secondary" onclick="cancelUrunEdit()" style="display: none;">İptal</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            <div class="card" id="hammadde-card">
+                <h2 id="hammaddeFormBaslik">Hammadde Stokları</h2>
+                <div class="table-container">
+                    <table id="hammaddeTablosu">
+                        <thead><tr><th>KOD</th><th>AD</th><th>MİKTAR</th><th>KRİTİK SEVİYE</th><th>BİRİM</th><th>İŞLEMLER</th></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+                <div class="form-wrapper">
+                    <h3 id="hammaddeFormTitle" style="font-size: 1.1rem; font-weight: 600;">Yeni Hammadde Ekle</h3>
+                    <form id="hammaddeForm">
+                        <input type="hidden" id="editHammaddeId">
+                        <div class="form-group"><label>Hammadde Kodu</label><input type="text" id="hammaddeKodu"></div>
+                        <div class="form-group"><label>Hammadde Adı</label><input type="text" id="hammaddeAdi"></div>
+                        <div class="form-group"><label>Stok Miktarı</label><input type="number" id="hammaddeStokMiktari" step="0.01"></div>
+                        <div class="form-group"><label>Kritik Stok Seviyesi</label><input type="number" id="kritikStokSeviyesi" step="0.01"></div>
+                        <div class="form-group"><label>Birim</label><input type="text" id="hammaddeBirim"></div>
+                        <div class="btn-group">
+                            <button type="submit" class="btn-primary">Kaydet</button>
+                            <button type="button" class="btn-secondary" onclick="cancelHammaddeEdit()" style="display: none;">İptal</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script>
+        const API_PREFIX = '/api';
+        
+        async function loadData() {
+            try {
+                const [urunResponse, hammaddeResponse] = await Promise.all([
+                    fetch(`${API_PREFIX}/urunler`),
+                    fetch(`${API_PREFIX}/hammaddeler`)
+                ]);
+                if (!urunResponse.ok || !hammaddeResponse.ok) {
+                    throw new Error('Veri sunucudan alınamadı.');
+                }
+                const urunlerList = await urunResponse.json();
+                const hammaddelerList = await hammaddeResponse.json();
+                renderUrunler(urunlerList);
+                renderHammaddeler(hammaddelerList);
+            } catch (error) {
+                console.error("Veri yüklenirken hata:", error);
+                alert("Veriler yüklenirken bir hata oluştu. Lütfen terminali kontrol edin.");
+            }
+        }
+        
+        function renderUrunler(urunlerList) {
+            const tbody = document.querySelector('#urunTablosu tbody');
+            tbody.innerHTML = '';
+            if (urunlerList.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align: center;">Kayıtlı ürün bulunmamaktadır.</td></tr>';
+                return;
+            }
+            urunlerList.forEach(u => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${u.urun_kodu}</td>
+                        <td>${u.urun_adi}</td>
+                        <td>${u.stok_miktari}</td>
+                        <td class="action-buttons">
+                            <button onclick='editUrun(${JSON.stringify(u)})'><i class="fas fa-pencil"></i></button>
+                            <button onclick="deleteUrun(${u.id})"><i class="fas fa-trash-can"></i></button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        function renderHammaddeler(hammaddelerList) {
+            const tbody = document.querySelector('#hammaddeTablosu tbody');
+            tbody.innerHTML = '';
+            if (hammaddelerList.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align: center;">Kayıtlı hammadde bulunmamaktadır.</td></td>';
+                return;
+            }
+            hammaddelerList.forEach(h => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${h.hammadde_kodu}</td>
+                        <td>${h.hammadde_adi}</td>
+                        <td>${h.stok_miktari}</td>
+                        <td>${h.kritik_stok_seviyesi}</td>
+                        <td>${h.birim}</td>
+                        <td class="action-buttons">
+                            <button onclick='editHammadde(${JSON.stringify(h)})'><i class="fas fa-pencil"></i></button>
+                            <button onclick="deleteHammadde(${h.id})"><i class="fas fa-trash-can"></i></button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        async function createOrUpdateUrun(event) {
+            event.preventDefault();
+            const id = document.getElementById('editUrunId').value;
+            const urunData = {
+                urun_kodu: document.getElementById('urunKodu').value,
+                urun_adi: document.getElementById('urunAdi').value,
+                stok_miktari: parseFloat(document.getElementById('urunStokMiktari').value) || 0
+            };
+            const url = id ? `${API_PREFIX}/urunler/${id}` : `${API_PREFIX}/urunler`;
+            const method = id ? 'PUT' : 'POST';
+
+            try {
+                const response = await fetch(url, {
+                    method: method,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(urunData)
+                });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.detail);
+                alert(result.message);
+                cancelUrunEdit();
+                await loadData();
+            } catch (error) {
+                alert(`Hata: ${error.message}`);
+            }
+        }
+        
+        async function createOrUpdateHammadde(event) {
+            event.preventDefault();
+            const id = document.getElementById('editHammaddeId').value;
+            const hammaddeData = { 
+                hammadde_kodu: document.getElementById('hammaddeKodu').value, 
+                hammadde_adi: document.getElementById('hammaddeAdi').value, 
+                stok_miktari: parseFloat(document.getElementById('hammaddeStokMiktari').value) || 0, 
+                kritik_stok_seviyesi: parseFloat(document.getElementById('kritikStokSeviyesi').value) || 0,
+                birim: document.getElementById('hammaddeBirim').value 
+            };
+            const url = id ? `${API_PREFIX}/hammaddeler/${id}` : `${API_PREFIX}/hammaddeler`;
+            const method = id ? 'PUT' : 'POST';
+
+            try {
+                const response = await fetch(url, {
+                    method: method,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(hammaddeData)
+                });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.detail);
+                alert(result.message);
+                cancelHammaddeEdit();
+                await loadData();
+            } catch (error) {
+                alert(`Hata: ${error.message}`);
+            }
+        }
+
+        function editUrun(urun) { 
+            document.getElementById('urunFormTitle').textContent = 'Ürünü Düzenle'; 
+            document.getElementById('editUrunId').value = urun.id; 
+            document.getElementById('urunKodu').value = urun.urun_kodu; 
+            document.getElementById('urunAdi').value = urun.urun_adi; 
+            document.getElementById('urunStokMiktari').value = urun.stok_miktari; 
+            document.querySelector('#urunForm .btn-primary').textContent = 'Güncelle'; 
+            document.querySelector('#urunForm .btn-secondary').style.display = 'inline-block'; 
+        }
+
+        function cancelUrunEdit() { 
+            document.getElementById('urunFormTitle').textContent = 'Yeni Ürün Ekle'; 
+            document.getElementById('editUrunId').value = ''; 
+            document.getElementById('urunKodu').value = ''; 
+            document.getElementById('urunAdi').value = ''; 
+            document.getElementById('urunStokMiktari').value = ''; 
+            document.querySelector('#urunForm .btn-primary').textContent = 'Kaydet'; 
+            document.querySelector('#urunForm .btn-secondary').style.display = 'none'; 
+        }
+
+        async function deleteUrun(id) { 
+            if (!confirm("Bu ürünü silmek istediğinizden emin misiniz?")) return;
+            try {
+                const response = await fetch(`${API_PREFIX}/urunler/${id}`, { method: 'DELETE' });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.detail);
+                alert(result.message);
+                await loadData();
+            } catch (error) {
+                alert(`Hata: ${error.message}`);
+            }
+        }
+        
+        function editHammadde(hammadde) { 
+            document.getElementById('hammaddeFormTitle').textContent = 'Hammaddeyi Düzenle'; 
+            document.getElementById('editHammaddeId').value = hammadde.id; 
+            document.getElementById('hammaddeKodu').value = hammadde.hammadde_kodu; 
+            document.getElementById('hammaddeAdi').value = hammadde.hammadde_adi; 
+            document.getElementById('hammaddeStokMiktari').value = hammadde.stok_miktari; 
+            document.getElementById('kritikStokSeviyesi').value = hammadde.kritik_stok_seviyesi;
+            document.getElementById('hammaddeBirim').value = hammadde.birim; 
+            document.querySelector('#hammaddeForm .btn-primary').textContent = 'Güncelle'; 
+            document.querySelector('#hammaddeForm .btn-secondary').style.display = 'inline-block'; 
+        }
+
+        function cancelHammaddeEdit() { 
+            document.getElementById('hammaddeFormTitle').textContent = 'Yeni Hammadde Ekle'; 
+            document.getElementById('editHammaddeId').value = ''; 
+            document.getElementById('hammaddeKodu').value = ''; 
+            document.getElementById('hammaddeAdi').value = ''; 
+            document.getElementById('hammaddeStokMiktari').value = ''; 
+            document.getElementById('kritikStokSeviyesi').value = '';
+            document.getElementById('hammaddeBirim').value = ''; 
+            document.querySelector('#hammaddeForm .btn-primary').textContent = 'Kaydet'; 
+            document.querySelector('#hammaddeForm .btn-secondary').style.display = 'none'; 
+        }
+
+        async function deleteHammadde(id) {
+            if (!confirm("Bu hammaddeyi silmek istediğinizden emin misiniz?")) return;
+            try {
+                const response = await fetch(`${API_PREFIX}/hammaddeler/${id}`, { method: 'DELETE' });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.detail);
+                alert(result.message);
+                await loadData();
+            } catch (error) {
+                alert(`Hata: ${error.message}`);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadData();
+            document.getElementById('urunForm').addEventListener('submit', createOrUpdateUrun);
+            document.getElementById('hammaddeForm').addEventListener('submit', createOrUpdateHammadde);
+            
+            // Fonksiyonları global scope'a taşıma
+            window.editUrun = editUrun;
+            window.deleteUrun = deleteUrun;
+            window.cancelUrunEdit = cancelUrunEdit;
+            window.editHammadde = editHammadde;
+            window.deleteHammadde = deleteHammadde;
+            window.cancelHammaddeEdit = cancelHammaddeEdit;
+        });
+    </script>
+</body>
+</html>

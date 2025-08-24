@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Satış ve Sipariş Yönetimi</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root { --nav-bg: #ffffff; --main-bg: #f1f5f9; --text-dark: #0f172a; --text-light: #64748b; --primary-color: #3b82f6; --border-color: #e2e8f0; --red-color: #ef4444;}
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background-color: var(--main-bg); margin: 0; padding-top: 70px; }
+        .top-nav { background-color: var(--nav-bg); padding: 0 2rem; height: 70px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); display: flex; align-items: center; justify-content: space-between; position: fixed; top: 0; left: 0; width: 100%; box-sizing: border-box; }
+        .logo { font-size: 1.4rem; font-weight: 600; color: var(--text-dark); text-decoration: none; }
+        .container { max-width: 1400px; margin: 1.5rem auto; padding: 0 2rem; }
+        .content-grid { display: grid; grid-template-columns: 380px 1fr; gap: 2rem; }
+        .form-section, .table-section { background-color: #fff; padding: 1.5rem; border-radius: 8px; border: 1px solid var(--border-color); }
+        h1, h2 { color: var(--text-dark); margin-top: 0; }
+        h1 { margin-bottom: 2rem; }
+        h2 { font-size: 1.25rem; font-weight: 600; margin-bottom: 1.5rem; }
+        table { width: 100%; border-collapse: collapse; }
+        td, th { text-align: left; padding: 0.8rem 1rem; border-bottom: 1px solid var(--border-color); font-size: 0.9rem; vertical-align: middle; }
+        th { background-color: #f8fafc; font-weight: 600; }
+        .form-group { margin-bottom: 1rem; }
+        .form-group label { display: block; font-size: 0.85rem; font-weight: 500; margin-bottom: 0.5rem; }
+        .form-group input, .form-group select { width: 100%; padding: 0.6rem; border: 1px solid var(--border-color); border-radius: 6px; box-sizing: border-box; }
+        .btn-primary { background-color: var(--primary-color); color: #fff; border: none; padding: 0.7rem 1.5rem; border-radius: 6px; font-size: 0.9rem; font-weight: 500; cursor: pointer; margin-top: 1rem; }
+        .action-buttons button { background: none; border: none; font-size: 1rem; cursor: pointer; }
+        .action-buttons button.delete { color: var(--red-color); }
+        .action-buttons button.view { color: var(--primary-color); }
+
+        /* Sipariş Kalemi Stilleri */
+        .siparis-kalemleri-container { border-top: 1px solid var(--border-color); margin-top: 1.5rem; padding-top: 1.5rem; }
+        .siparis-kalemi-item { display: flex; gap: 1rem; align-items: center; margin-bottom: 0.5rem; }
+        .siparis-kalemi-item select, .siparis-kalemi-item input { flex: 1; }
+        .siparis-kalemi-item .remove-btn { flex-shrink: 0; padding: 0.5rem; background: none; border: 1px solid var(--border-color); border-radius: 6px; cursor: pointer; color: var(--red-color); }
+        .add-kalem-btn { margin-top: 0.5rem; display: inline-block; background: none; border: 1px solid var(--primary-color); color: var(--primary-color); padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; }
+
+        /* Modal Stilleri */
+        .modal { display: none; position: fixed; z-index: 1; left: 0; top: 0; width: 100%; height: 100%; overflow: auto; background-color: rgba(0,0,0,0.4); }
+        .modal-content { background-color: #fefefe; margin: 10% auto; padding: 20px; border: 1px solid #888; width: 80%; max-width: 800px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .close-btn { color: #aaa; float: right; font-size: 28px; font-weight: bold; }
+        .close-btn:hover, .close-btn:focus { color: black; text-decoration: none; cursor: pointer; }
+        .modal-body { margin-top: 20px; }
+        .modal-body h2 { border-bottom: 1px solid var(--border-color); padding-bottom: 10px; margin-bottom: 15px; }
+    </style>
+</head>
+<body>
+    <nav class="top-nav">
+        <a href="/" class="logo">Düğmeci Makina Yönetim Sistemi</a>
+        <a href="/" class="btn-primary" style="text-decoration: none; background-color: var(--primary-color); color: white; padding: 0.7rem 1.5rem; border-radius: 6px;">Ana Sayfaya Dön</a>
+    </nav>
+    <div class="container">
+        <h1>Satış ve Sipariş Yönetimi</h1>
+        <div class="content-grid">
+            <div class="form-section">
+                <h2>Yeni Sipariş Oluştur</h2>
+                <div class="form-group"><label for="siparisKodu">Sipariş Kodu</label><input type="text" id="siparisKodu"></div>
+                <div class="form-group"><label for="cariSecim">Cari</label><select id="cariSecim"></select></div>
+                
+                <div class="siparis-kalemleri-container">
+                    <h3>Sipariş Kalemleri</h3>
+                    <div id="kalemlerContainer"></div>
+                    <button id="addKalemBtn" class="add-kalem-btn">Kalem Ekle</button>
+                </div>
+                
+                <button id="kaydetBtn" class="btn-primary">Sipariş Oluştur</button>
+            </div>
+            <div class="table-section">
+                <h2>Mevcut Siparişler</h2>
+                <table id="siparisTablosu">
+                    <thead><tr><th>SİPARİŞ KODU</th><th>CARİ</th><th>DURUM</th><th>TARİH</th><th>İŞLEMLER</th></tr></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="siparisDetayModal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn" id="modalCloseBtn">&times;</span>
+            <div class="modal-body">
+                <h2 id="modalTitle">Sipariş Detayları</h2>
+                <table id="detayTablosu">
+                    <thead><tr><th>ÜRÜN</th><th>MİKTAR</th><th>BİRİM</th><th>ÜRETİM DURUMU</th></tr></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_PREFIX = '/api';
+        let urunlerList = [];
+        
+        async function loadPageData() {
+            try {
+                const [siparisResponse, cariResponse, urunResponse] = await Promise.all([
+                    fetch(`${API_PREFIX}/satis-siparisleri`),
+                    fetch(`${API_PREFIX}/musteriler`),
+                    fetch(`${API_PREFIX}/urunler`)
+                ]);
+                if (!siparisResponse.ok || !cariResponse.ok || !urunResponse.ok) {
+                    throw new Error("Veri yüklenirken bir hata oluştu.");
+                }
+                const siparisler = await siparisResponse.json();
+                const cariler = await cariResponse.json();
+                urunlerList = await urunResponse.json();
+                
+                populateCariDropdown(cariler);
+                renderSiparisler(siparisler);
+            } catch (error) {
+                console.error("Veri yüklenirken hata:", error);
+                alert("Veriler yüklenemedi. Lütfen terminali kontrol edin.");
+            }
+        }
+
+        function populateCariDropdown(cariler) {
+            const cariSecim = document.getElementById('cariSecim');
+            cariSecim.innerHTML = '<option value="">Cari Seç</option>';
+            cariler.forEach(cari => {
+                cariSecim.innerHTML += `<option value="${cari.id}">${cari.ad}</option>`;
+            });
+        }
+        
+        function renderSiparisler(siparisler) {
+            const tbody = document.getElementById('siparisTablosu').querySelector('tbody');
+            tbody.innerHTML = '';
+            if (siparisler.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align: center;">Henüz bir sipariş bulunmamaktadır.</td></tr>';
+                return;
+            }
+            siparisler.forEach(siparis => {
+                const siparisTarihi = new Date(siparis.siparis_tarihi).toLocaleDateString('tr-TR');
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${siparis.siparis_kodu}</td>
+                    <td>${siparis.cari_adi}</td>
+                    <td>${siparis.durum}</td>
+                    <td>${siparisTarihi}</td>
+                    <td class="action-buttons">
+                        <button class="view" onclick="showSiparisDetay(${siparis.id}, '${siparis.siparis_kodu}')"><i class="fas fa-eye"></i></button>
+                        <button class="delete" onclick="deleteSiparis(${siparis.id})"><i class="fas fa-trash-can"></i></button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+        
+        async function createSiparis() {
+            const siparisKodu = document.getElementById('siparisKodu').value;
+            const cariId = document.getElementById('cariSecim').value;
+            
+            if (!siparisKodu || !cariId) {
+                alert("Lütfen sipariş kodu ve cari alanlarını doldurun.");
+                return;
+            }
+            
+            const kalemler = [];
+            document.querySelectorAll('.siparis-kalemi-item').forEach(item => {
+                const urunId = item.querySelector('.urun-secim-kalem').value;
+                const miktar = item.querySelector('.miktar-input').value;
+                if (urunId && miktar && parseInt(miktar) > 0) {
+                    kalemler.push({
+                        urun_id: parseInt(urunId),
+                        miktar: parseInt(miktar)
+                    });
+                }
+            });
+
+            if (kalemler.length === 0) {
+                alert("Lütfen siparişe en az bir kalem ekleyin.");
+                return;
+            }
+
+            const siparisData = { 
+                siparis_kodu: siparisKodu, 
+                musteri_id: parseInt(cariId),
+                siparis_kalemleri: kalemler
+            };
+            
+            try {
+                const response = await fetch(`${API_PREFIX}/satis-siparisleri`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(siparisData)
+                });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.detail);
+                alert(result.message);
+                document.getElementById('siparisKodu').value = '';
+                document.getElementById('cariSecim').value = '';
+                document.getElementById('kalemlerContainer').innerHTML = '';
+                await loadPageData();
+            } catch (error) {
+                alert(`Hata: ${error.message}`);
+            }
+        }
+
+        async function showSiparisDetay(siparisId, siparisKodu) {
+            try {
+                document.getElementById('modalTitle').textContent = `Sipariş #${siparisKodu} Detayları`;
+                const response = await fetch(`${API_PREFIX}/siparis-kalemleri/${siparisId}`);
+                if (!response.ok) {
+                    throw new Error("Sipariş detayları yüklenirken bir hata oluştu.");
+                }
+                const detaylar = await response.json();
+                renderSiparisDetaylari(detaylar);
+                document.getElementById('siparisDetayModal').style.display = 'block';
+            } catch (error) {
+                console.error("Detaylar yüklenirken hata:", error);
+                alert("Sipariş detayları yüklenemedi. Lütfen terminali kontrol edin.");
+            }
+        }
+
+        function renderSiparisDetaylari(detaylar) {
+            const tbody = document.getElementById('detayTablosu').querySelector('tbody');
+            tbody.innerHTML = '';
+            if (detaylar.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align: center;">Bu siparişe henüz kalem eklenmemiş.</td></tr>';
+                return;
+            }
+            detaylar.forEach(detay => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${detay.urun_adi}</td>
+                    <td>${detay.miktar}</td>
+                    <td>${detay.birim}</td>
+                    <td>${detay.uretim_durumu || 'Bekleniyor'}</td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+        
+        function addSiparisKalemi() {
+            const container = document.getElementById('kalemlerContainer');
+            const newKalem = document.createElement('div');
+            newKalem.className = 'siparis-kalemi-item';
+            
+            const urunSecimKalem = document.createElement('select');
+            urunSecimKalem.className = 'urun-secim-kalem';
+            urunSecimKalem.innerHTML = '<option value="">Ürün Seç</option>';
+            urunlerList.forEach(urun => {
+                urunSecimKalem.innerHTML += `<option value="${urun.id}">${urun.urun_adi}</option>`;
+            });
+            
+            const miktarInput = document.createElement('input');
+            miktarInput.type = 'number';
+            miktarInput.className = 'miktar-input';
+            miktarInput.placeholder = 'Miktar';
+
+            const removeBtn = document.createElement('button');
+            removeBtn.className = 'remove-btn';
+            removeBtn.innerHTML = '<i class="fas fa-trash-can"></i>';
+            removeBtn.addEventListener('click', () => {
+                container.removeChild(newKalem);
+            });
+            
+            newKalem.appendChild(urunSecimKalem);
+            newKalem.appendChild(miktarInput);
+            newKalem.appendChild(removeBtn);
+            
+            container.appendChild(newKalem);
+        }
+
+        async function deleteSiparis(siparisId) {
+            if (!confirm("Bu siparişi silmek istediğinizden emin misiniz?")) return;
+            try {
+                const response = await fetch(`${API_PREFIX}/satis-siparisleri/${siparisId}`, { method: 'DELETE' });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.detail);
+                alert(result.message);
+                await loadPageData();
+            } catch (error) {
+                alert(`Hata: ${error.message}`);
+            }
+        }
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            loadPageData();
+            document.getElementById('kaydetBtn').addEventListener('click', createSiparis);
+            document.getElementById('addKalemBtn').addEventListener('click', addSiparisKalemi);
+            
+            const modal = document.getElementById('siparisDetayModal');
+            const closeBtn = document.getElementById('modalCloseBtn');
+
+            closeBtn.addEventListener('click', () => {
+                modal.style.display = 'none';
+            });
+
+            window.addEventListener('click', (event) => {
+                if (event.target == modal) {
+                    modal.style.display = 'none';
+                }
+            });
+        });
+
+        // Global scope'a taşınan fonksiyonlar
+        window.showSiparisDetay = showSiparisDetay;
+        window.deleteSiparis = deleteSiparis;
+    </script>
+</body>
+</html>
